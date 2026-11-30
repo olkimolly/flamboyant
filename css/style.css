@@ -22,8 +22,8 @@ canvas#c:active { cursor: grabbing; }
 
 .bar { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
   display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px;
-  padding: 6px; max-width: calc(100vw - 32px); box-sizing: border-box;
-  background: var(--glass); border: 1px solid var(--line); border-radius: 999px;
+  padding: 6px; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box;
+  background: var(--glass); border: 1px solid var(--line); border-radius: 26px; /* 1 baris = kapsul; bila terlipat tetap rapi */
   backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); }
 .bar button, .panel button { font: inherit; font-size: 13px; font-weight: 500; color: var(--text); background: transparent;
   border: 0; border-radius: 999px; padding: 9px 14px; cursor: pointer; transition: background .2s; white-space: nowrap;
@@ -151,20 +151,86 @@ body.touring canvas#c { cursor: default; }
   font-family: Fraunces, Georgia, serif; font-size: 20px; color: var(--muted); transition: opacity .7s; }
 #loader.done { opacity: 0; pointer-events: none; }
 
+.lbl-s { display: none; }
+/* panel & info bisa digulir sendiri bila lebih tinggi dari layar (diatur tinggi maksimumnya oleh ui.js) */
+.panel { overflow-y: auto; overscroll-behavior: contain; }
+html, body { overscroll-behavior: none; }
+button, a, input, select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.bar, .panel, .card, #hint { -webkit-user-select: none; user-select: none; }
+
 /* layar sempit / HP: tombol jadi ikon saja, panel menjadi lembar dari bawah selebar layar */
 @media (max-width: 860px) {
   .bar .lbl { display: none; }
   .bar button { padding: 9px 11px; }
 }
 @media (max-width: 680px) {
-  .brand { top: 14px; left: 16px; }
+  .brand { top: calc(14px + env(safe-area-inset-top)); left: 16px; transition: opacity .3s; }
   .brand h1 { font-size: 28px; }
-  #hint { display: none; }
-  .bar { border-radius: 22px; bottom: 12px; gap: 4px; }
+  body.sheet-open .brand, body.sheet-open #hint { opacity: 0; }
+  /* petunjuk gerakan sentuh: kecil di bawah judul, hilang sendiri */
+  #hint { top: calc(84px + env(safe-area-inset-top)); left: 16px; right: auto; max-width: calc(100vw - 32px);
+    font-size: 12px; padding: 6px 12px; box-sizing: border-box; }
   .sep { display: none; }
-  .time input { width: 96px; }
-  .seg button { padding: 7px 9px; font-size: 12px; }
-  .panel { left: 12px; right: 12px; width: auto; bottom: 76px; }
-  .info { left: 12px; right: 12px; width: auto; top: auto; }
-  .card { width: auto; left: 12px !important; right: 12px; top: auto !important; bottom: 150px; }
+  /* bar utama selebar layar, 3 baris rapi:
+     [putar][time-lapse][—— waktu ——] / [berbunga|berdaun|meranggas] / [tur][info][suara][foto][atur] */
+  .bar { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); transform: none; max-width: none;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px 2px; padding: 6px; border-radius: 22px; }
+  .bar button { min-height: 44px; justify-content: center; padding: 6px 4px; }
+  .bar .time { grid-column: 3 / 6; padding: 0 4px 0 2px; gap: 6px; }
+  .bar .time input { width: auto; flex: 1; min-width: 0; }
+  .bar .seg { grid-column: 1 / -1; }
+  .bar .seg button { flex: 1; min-height: 40px; font-size: 13px; padding: 6px 4px; }
+  #btnTour, #btnInfo, #btnSound, #btnShot, #btnSettings { flex-direction: column; gap: 3px; padding: 6px 2px 5px; border-radius: 14px; }
+  .bar .lbl-s { display: block; font-size: 10.5px; line-height: 1; color: var(--muted); }
+  .bar button.on .lbl-s { color: var(--text); }
+  .panel { left: 10px; right: 10px; width: auto; bottom: 76px; padding: 12px 14px 14px; }
+  .panel .panel-head { position: sticky; top: -12px; z-index: 1; margin: -12px -14px 4px; padding: 12px 14px 6px;
+    background: rgba(28, 21, 16, .94); border-radius: 18px 18px 0 0; }
+  .panel .row { min-height: 46px; }
+  .panel .row input[type=range] { width: auto; flex: 0 1 140px; min-width: 90px; }
+  .panel .row.grow input[type=range] { flex: 1 1 90px; }
+  .panel .mini { padding: 10px; }
+  .panel .seg button { padding: 8px 10px; }
+  .panel select { padding: 8px 12px; }
+  .panel .actions button { padding: 10px 14px; }
+  .panel .x, .info .x { padding: 8px 12px; }
+  .info { left: 10px; right: 10px; width: auto; top: auto; }
+  .info .toc a { padding: 7px 12px; font-size: 13px; }
+  .card { width: auto; left: 10px !important; right: 10px; top: auto !important; bottom: 190px; }
+  .card .more { padding: 9px 14px; }
+  .card .x { padding: 8px 12px; }
+  #toast { white-space: normal; text-align: center; border-radius: 16px; top: calc(16px + env(safe-area-inset-top)); }
+  #tourExit { top: calc(10.5vh + 10px); right: 10px; padding: 10px 14px; }
+}
+/* HP sangat sempit: baris usia pohon dilipat (label di atas, kontrol di bawah) */
+@media (max-width: 400px) {
+  .panel .row.grow { flex-wrap: wrap; padding-bottom: 4px; }
+  .panel .row.grow label { flex: 1 0 100%; padding-top: 8px; }
+  .panel .row.grow output { min-width: 64px; }
+}
+/* HP mendatar (layar pendek): judul lebih kecil */
+@media (max-height: 500px) {
+  .brand { top: 10px; }
+  .brand h1 { font-size: 24px; }
+  body.sheet-open .brand { opacity: 0; }
+  .bar { gap: 3px; padding: 5px; }
+  .bar button { padding: 8px 10px; }
+  .bar .time { padding: 0 4px; gap: 6px; }
+  .bar .time input { width: 76px; }
+  .bar .seg button { padding: 7px 9px; font-size: 12px; }
+  .brand p { font-size: 12px; }
+  #hint { display: none; }
+  .bar { bottom: calc(8px + env(safe-area-inset-bottom)); }
+}
+/* layar sentuh: tombol minimal 40 px, jempol slider lebih besar agar mudah digeser dengan jari */
+@media (pointer: coarse) {
+  .bar button { min-height: 40px; }
+  input[type=range] { -webkit-appearance: none; appearance: none; height: 32px; background: transparent; margin: 0; }
+  input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent) var(--fill, 50%), rgba(255,255,255,.3) var(--fill, 50%)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9px;
+    border-radius: 50%; background: #fff; border: 3px solid var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+  input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(255,255,255,.3); }
+  input[type=range]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+  input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); }
 }

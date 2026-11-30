@@ -1,6 +1,6 @@
 // Antarmuka: tombol bar utama, panel pengaturan, panel info & kartu info, keadaan di URL.
 import * as THREE from 'three';
-import { $, S, camera, canvas, controls, setOn, showToast, timeIn, timeOut, treeGroup } from './core.js';
+import { $, S, camera, canvas, controls, isMobile, setOn, showToast, timeIn, timeOut, treeGroup } from './core.js';
 import { WEATHER, setTime, timeLabel } from './sky.js';
 import { ground } from './ground.js';
 import { windU } from './wind.js';
@@ -59,17 +59,34 @@ growth.onChange = on => {
   if (!on) saveState();
 };
 export const hint = $('hint');
+if (isMobile) { // petunjuk untuk layar sentuh, hilang sendiri setelah beberapa detik
+  hint.textContent = 'Geser untuk memutar · cubit untuk zoom · ketuk pohon untuk info';
+  setTimeout(() => hint.classList.add('hide'), 9000);
+}
 controls.addEventListener('start', () => hint.classList.add('hide'), { once: true });
+// Slider di layar sentuh digambar sendiri (jempol besar); bagian yang sudah terisi diwarnai lewat --fill.
+// Nilai slider juga bisa berubah dari kode (time-lapse, pertumbuhan), jadi disinkronkan berkala.
+export function syncRanges() {
+  for (const el of document.querySelectorAll('input[type=range]'))
+    el.style.setProperty('--fill', ((el.value - el.min) / (el.max - el.min) * 100).toFixed(1) + '%');
+}
+if (matchMedia('(pointer: coarse)').matches) { syncRanges(); addEventListener('input', syncRanges); setInterval(syncRanges, 300); }
+// di HP, judul disembunyikan selama panel pengaturan/info terbuka (keduanya hampir setinggi layar)
+const syncSheet = () => document.body.classList.toggle('sheet-open', !$('panel').hidden || !$('info').hidden);
+const barTop = () => document.querySelector('.bar').getBoundingClientRect().top;
 
 // panel pengaturan: buka/tutup lewat tombol, tombol ×, Esc, atau klik di luar panel
 export const panel = $('panel'), btnSettings = $('btnSettings');
 export const placePanel = () => { // selalu tepat di atas bar utama, berapa pun tinggi bar (bisa 1–3 baris)
-  panel.style.bottom = (innerHeight - document.querySelector('.bar').getBoundingClientRect().top + 10) + 'px';
+  const top = barTop();
+  panel.style.bottom = (innerHeight - top + 10) + 'px';
+  panel.style.maxHeight = Math.max(160, top - 20) + 'px'; // sisanya digulir di dalam panel
 };
 addEventListener('resize', () => { if (!panel.hidden) placePanel(); });
 export function setPanel(open) {
   if (open) { setInfo(false); placePanel(); }
   panel.hidden = !open;
+  syncSheet();
   btnSettings.setAttribute('aria-expanded', open);
   btnSettings.classList.toggle('on', open);
   if (open) panel.querySelector('input, select, button:not(.x)')?.focus({ preventScroll: true });
@@ -85,8 +102,11 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) { se
 export const info = $('info'), btnInfo = $('btnInfo');
 export function placeInfo() { // di layar lebar: kolom kiri di atas bar; di HP: lembar di atas bar
   const barTop = document.querySelector('.bar').getBoundingClientRect().top;
-  if (innerWidth <= 680) { info.style.bottom = (innerHeight - barTop + 10) + 'px'; info.style.maxHeight = '62vh'; }
-  else { info.style.bottom = 'auto'; info.style.maxHeight = Math.max(200, barTop - 100 - 12) + 'px'; }
+  if (innerWidth <= 680) { info.style.top = ''; info.style.bottom = (innerHeight - barTop + 10) + 'px'; info.style.maxHeight = Math.min(innerHeight * .62, barTop - 20) + 'px'; }
+  else { // layar pendek (HP mendatar): mulai dari atas, menutupi judul
+    const top = innerHeight < 500 ? 10 : 100;
+    info.style.top = top + 'px'; info.style.bottom = 'auto'; info.style.maxHeight = Math.max(140, barTop - top - 12) + 'px';
+  }
 }
 addEventListener('resize', () => { if (!info.hidden) placeInfo(); });
 export function showSection(id) {
@@ -97,6 +117,7 @@ export function showSection(id) {
 export function setInfo(open, sectionId) {
   if (open) { setPanel(false); placeInfo(); }
   info.hidden = !open;
+  syncSheet();
   btnInfo.setAttribute('aria-expanded', open);
   btnInfo.classList.toggle('on', open);
   if (open && sectionId) requestAnimationFrame(() => showSection(sectionId));
@@ -138,6 +159,7 @@ export function showCard(role, x, y) {
   card.hidden = false;
   card.style.left = Math.min(Math.max(12, x + 16), innerWidth - card.offsetWidth - 12) + 'px';
   card.style.top = Math.min(Math.max(12, y + 16), innerHeight - card.offsetHeight - 12) + 'px';
+  if (innerWidth <= 680) card.style.bottom = (innerHeight - barTop() + 10) + 'px'; // HP: lembar tepat di atas bar
   if (rotateBeforeCard === null) { rotateBeforeCard = controls.autoRotate; setRotate(false); } // tahan putaran agar mudah dibaca
 }
 $('cardClose').onclick = hideCard;

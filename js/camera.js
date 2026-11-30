@@ -8,8 +8,10 @@ export function homeView() {
   const v = S.viewScale; // pohon yang masih tumbuh dibingkai sesuai ukurannya saat ini
   const target = new V3(0, canopy.top * .5 * v, 0);
   const aspect = camera.aspect;
-  const halfW = (canopy.r + 1.5) * v;
-  let dist = halfW / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(aspect, 1.7)) + canopy.r * .5 * v;
+  // layar tegak (HP): tajuk dibingkai lebih rapat agar mengisi lebar layar
+  const portrait = 1 - THREE.MathUtils.smoothstep(aspect, .55, 1);
+  const halfW = (canopy.r + 1.5 - 1.2 * portrait) * v;
+  let dist = halfW / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(aspect, 1.7)) + canopy.r * (.5 - .3 * portrait) * v;
   dist = THREE.MathUtils.clamp(dist, controls.minDistance, controls.maxDistance - 2);
   // biji/kecambah yang sangat kecil dilihat lebih dari atas, supaya tidak terhalang tanah & rumput
   const dir = new V3(.66, .12 + .45 * (1 - THREE.MathUtils.smoothstep(v, .005, .05)), .75).normalize();

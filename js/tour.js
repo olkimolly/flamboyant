@@ -56,11 +56,11 @@ export function buildTour() {
   const world = p => p && p.clone().multiplyScalar(sc);
   const stage = stageOf(S.age);
   // 1. pembuka: dari jauh perlahan mendekat
-  shots.push({ dur: 9, from: { pos: at(home, 42 * Math.max(vs, .12), 1.8 * Math.max(vs, .2)), tgt: mid.clone() },
+  shots.push({ dur: 9, wide: true, from: { pos: at(home, 42 * Math.max(vs, .12), 1.8 * Math.max(vs, .2)), tgt: mid.clone() },
     to: { pos: at(home, Math.max(R * 2.5, .9), Math.max(3.2 * vs, .25)), tgt: mid.clone() },
     cap: S.age < .999 ? ['Flamboyan · ' + stage[1].toLowerCase(), stage[2]] : ['Flamboyan', 'Delonix regia — pohon peneduh dari Madagaskar'] });
   // 2. mengitari tajuk payung (pohon muda: mengitari batangnya)
-  shots.push({ dur: 12, orbit: { r: Math.max(R * 1.85, .7), h: top * .6, a0, a1: a0 + 1.9, tgt: new V3(0, top * .5, 0) },
+  shots.push({ dur: 12, wide: true, orbit: { r: Math.max(R * 1.85, .7), h: top * .6, a0, a1: a0 + 1.9, tgt: new V3(0, top * .5, 0) },
     cap: big ? ['Tajuk payung', 'Sering lebih lebar daripada tingginya — peneduh favorit di taman dan tepi jalan.']
              : ['Tumbuh cepat', 'Flamboyan muda tumbuh cepat ke atas sebelum tajuknya melebar seperti payung.'] });
   // 3. bunga dari dekat (kecuali musim meranggas)
@@ -102,7 +102,7 @@ export function buildTour() {
        : S.season === 'dry' ? ['Serasah kemarau', 'Anak-anak daun kering menutupi tanah di bawah pohon.']
        : ['Akar banir', 'Pangkal batang melebar dengan akar yang menonjol di permukaan tanah.'] });
   // 8. penutup: dari atas tajuk naik dan menjauh
-  shots.push({ dur: 10, from: { pos: new V3(R * .25, top + 2.5 * vs, R * .3), tgt: new V3(0, top * .55, 0) },
+  shots.push({ dur: 10, wide: true, from: { pos: new V3(R * .25, top + 2.5 * vs, R * .3), tgt: new V3(0, top * .55, 0) },
     to: { pos: at(home, Math.max(R * 2.6, 1.2), top * 2.2), tgt: mid.clone() },
     cap: ['Flamboyan', 'Tekan Esc kapan saja untuk kembali menjelajah sendiri.'] });
   return shots;
@@ -116,6 +116,8 @@ export function shotCamera(s, k, pos, tgt) {
   } else {
     pos.lerpVectors(s.from.pos, s.to.pos, e); tgt.lerpVectors(s.from.tgt, s.to.tgt, e);
   }
+  // layar tegak (HP): shot lebar dimundurkan agar seluruh tajuk tetap masuk bingkai
+  if (s.wide && camera.aspect < 1.2) pos.sub(tgt).multiplyScalar(Math.pow(1.2 / camera.aspect, .7)).add(tgt);
 }
 export const _tp = new V3(), _tt = new V3();
 export function updateTour(dt) {
