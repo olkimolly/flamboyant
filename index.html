@@ -69,6 +69,9 @@
   <button id="btnTour" title="Tur sinematik: kamera berjalan sendiri (Esc untuk keluar)" aria-label="Tur sinematik">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg><span class="lbl">Tur</span><span class="lbl-s" aria-hidden="true">Tur</span>
   </button>
+  <button id="btnWalk" title="Jalan-jalan di bawah pohon (sudut pandang orang pertama)" aria-label="Jalan-jalan">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="M11 21l2-6-2-3 1-4 3 3 3 1"/><path d="M12 8L8 10l-1 4"/><path d="M13 15l3 6"/></svg><span class="lbl">Jalan</span><span class="lbl-s" aria-hidden="true">Jalan</span>
+  </button>
   <button id="btnInfo" aria-expanded="false" aria-controls="info" title="Tentang pohon flamboyan" aria-label="Info pohon">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></svg><span class="lbl">Info</span><span class="lbl-s" aria-hidden="true">Info</span>
   </button>
@@ -209,6 +212,16 @@
 <div id="fade" aria-hidden="true"></div>
 <div id="cap" aria-live="polite"><h3 id="capTitle"></h3><p id="capText"></p></div>
 <button id="tourExit">Keluar tur (Esc)</button>
+
+<!-- Jalan-jalan: tombol keluar & tinggi mata, petunjuk, joystick (layar sentuh) -->
+<div id="walkHud" class="walk-hud" hidden>
+  <div class="walk-top">
+    <button id="walkEye" aria-pressed="false" title="Lihat dari ketinggian mata anak-anak (±1,1 m)">Mata anak-anak</button>
+    <button id="walkExit">Selesai jalan<span class="k-desk"> (Esc)</span></button>
+  </div>
+  <div id="walkHint" class="walk-hint"><span class="k-desk">W A S D / tombol panah untuk berjalan · Shift untuk berlari · seret untuk menoleh</span><span class="k-touch">Geser joystick untuk berjalan · seret layar untuk menoleh</span></div>
+  <div id="joy" class="joy" aria-hidden="true"><div class="joy-knob"></div></div>
+</div>
 
 <div id="card" class="card" role="dialog" aria-live="polite" hidden>
   <button class="x" id="cardClose" aria-label="Tutup">×</button>

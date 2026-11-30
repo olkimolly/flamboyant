@@ -53,7 +53,7 @@ export const S = {
   leaf3DLimit: 0, leaf3DDirty: true,                           // daun 3D di dekat kamera
   creaturesOn: true, postOn: true, shotPending: false, touring: false,
   qualityMode: 'auto', qualityLevel: isMobile ? 'low' : 'high',
-  age: 1, treeScale: 1, viewScale: 1, growing: false,                      // pertumbuhan: 0 = kecambah … 1 = dewasa
+  age: 1, treeScale: 1, viewScale: 1, growing: false, walking: false,                      // pertumbuhan: 0 = kecambah … 1 = dewasa
 };
 // usia pohon untuk shader: tiap cabang/daun/bunga punya "waktu tumbuh" sendiri dan muncul saat uAge melewatinya
 export const growU = { uAge: { value: 1 } };

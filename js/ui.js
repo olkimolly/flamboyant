@@ -73,7 +73,10 @@ export function syncRanges() {
 if (matchMedia('(pointer: coarse)').matches) { syncRanges(); addEventListener('input', syncRanges); setInterval(syncRanges, 300); }
 // di HP, judul disembunyikan selama panel pengaturan/info terbuka (keduanya hampir setinggi layar)
 const syncSheet = () => document.body.classList.toggle('sheet-open', !$('panel').hidden || !$('info').hidden);
-const barTop = () => document.querySelector('.bar').getBoundingClientRect().top;
+const barTop = () => { // bar disembunyikan saat jalan-jalan → pakai posisi cadangan di atas joystick
+  const r = document.querySelector('.bar').getBoundingClientRect();
+  return r.height ? r.top : innerHeight - (S.walking ? 170 : 20);
+};
 
 // panel pengaturan: buka/tutup lewat tombol, tombol ×, Esc, atau klik di luar panel
 export const panel = $('panel'), btnSettings = $('btnSettings');

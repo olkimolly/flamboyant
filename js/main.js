@@ -17,6 +17,7 @@ import './camera.js';
 import './growth.js';
 import './ui.js';
 import './tour.js';
+import './walk.js';
 import './post.js';
 import './quality.js';
 import './screenshot.js';
@@ -34,6 +35,7 @@ import { resetCamera, updateCameraTween } from './camera.js';
 import { setAge, updateGrowth } from './growth.js';
 import { petalsOn, readState, setRotate, setWind, updateAgeUI } from './ui.js';
 import { updateTour } from './tour.js';
+import { updateWalk } from './walk.js';
 import { applyQuality, trackFps } from './quality.js';
 import { renderFrame, takeScreenshot } from './screenshot.js';
 
@@ -80,7 +82,7 @@ renderer.setAnimationLoop(() => {
   updateAmbience(dt, t);
   updateSound(t);
   updateCameraTween(dt);
-  if (!updateTour(dt)) controls.update(dt);
+  if (!updateTour(dt) && !updateWalk(dt)) controls.update(dt);
   updateNearLeaves();
   if (S.shotPending) { S.shotPending = false; takeScreenshot(); }
   else renderFrame();

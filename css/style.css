@@ -50,6 +50,25 @@ body.touring #tourExit { display: block; }
 body.touring .bar, body.touring .brand, body.touring #hint, body.touring .panel,
 body.touring .info, body.touring .card { display: none !important; }
 body.touring canvas#c { cursor: default; }
+/* jalan-jalan (orang pertama) */
+body.walking .bar, body.walking .brand, body.walking #hint, body.walking .panel, body.walking .info { display: none !important; }
+body.walking canvas#c { cursor: crosshair; }
+.walk-hud[hidden] { display: none; }
+.walk-top { position: fixed; top: calc(14px + env(safe-area-inset-top)); right: 14px; z-index: 6; display: flex; gap: 8px; }
+.walk-top button { font: inherit; font-size: 13px; font-weight: 500; color: var(--text); background: var(--glass); border: 1px solid var(--line);
+  border-radius: 999px; padding: 10px 16px; cursor: pointer; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); min-height: 40px; }
+.walk-top button:hover { background: rgba(0,0,0,.55); }
+.walk-top button.on { background: var(--accent); border-color: transparent; }
+.walk-hint { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 6;
+  max-width: calc(100vw - 32px); text-align: center; font-size: 13px; color: var(--muted); background: var(--glass); border: 1px solid var(--line);
+  border-radius: 999px; padding: 8px 16px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: opacity .8s; pointer-events: none; }
+.walk-hint.hide { opacity: 0; }
+.walk-hint .k-touch { display: none; }
+.joy { display: none; position: fixed; left: calc(22px + env(safe-area-inset-left)); bottom: calc(26px + env(safe-area-inset-bottom)); z-index: 6;
+  width: 120px; height: 120px; border-radius: 50%; background: rgba(24,18,14,.35); border: 1px solid var(--line); touch-action: none;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.joy-knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%;
+  background: rgba(255,248,240,.85); box-shadow: 0 2px 10px rgba(0,0,0,.35); pointer-events: none; }
 #btnPlay .ic-pause, #btnPlay.on .ic-play, #btnGrow .ic-pause, #btnGrow.on .ic-play { display: none; }
 #btnPlay.on .ic-pause, #btnGrow.on .ic-pause { display: inline; }
 #btnPlay .ic-play, #btnGrow .ic-play { fill: currentColor; }
@@ -178,14 +197,15 @@ button, a, input, select { touch-action: manipulation; -webkit-tap-highlight-col
   /* bar utama selebar layar, 3 baris rapi:
      [putar][time-lapse][—— waktu ——] / [berbunga|berdaun|meranggas] / [tur][info][suara][foto][atur] */
   .bar { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); transform: none; max-width: none;
-    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px 2px; padding: 6px; border-radius: 22px; }
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px 2px; padding: 6px; border-radius: 22px; }
   .bar button { min-height: 44px; justify-content: center; padding: 6px 4px; }
-  .bar .time { grid-column: 3 / 6; padding: 0 4px 0 2px; gap: 6px; }
+  .bar .time { grid-column: 3 / 7; padding: 0 4px 0 2px; gap: 6px; }
   .bar .time input { width: auto; flex: 1; min-width: 0; }
   .bar .seg { grid-column: 1 / -1; }
   .bar .seg button { flex: 1; min-height: 40px; font-size: 13px; padding: 6px 4px; }
-  #btnTour, #btnInfo, #btnSound, #btnShot, #btnSettings { flex-direction: column; gap: 3px; padding: 6px 2px 5px; border-radius: 14px; }
+  #btnTour, #btnWalk, #btnInfo, #btnSound, #btnShot, #btnSettings { flex-direction: column; gap: 3px; padding: 6px 2px 5px; border-radius: 14px; }
   .bar .lbl-s { display: block; font-size: 10.5px; line-height: 1; color: var(--muted); }
+  .walk-top button { padding: 9px 13px; font-size: 12.5px; }
   .bar button.on .lbl-s { color: var(--text); }
   .panel { left: 10px; right: 10px; width: auto; bottom: 76px; padding: 12px 14px 14px; }
   .panel .panel-head { position: sticky; top: -12px; z-index: 1; margin: -12px -14px 4px; padding: 12px 14px 6px;
@@ -228,6 +248,10 @@ button, a, input, select { touch-action: manipulation; -webkit-tap-highlight-col
 }
 /* layar sentuh: tombol minimal 40 px, jempol slider lebih besar agar mudah digeser dengan jari */
 @media (pointer: coarse) {
+  .joy { display: block; }
+  .walk-hint .k-desk, .walk-top .k-desk { display: none; }
+  .walk-hint .k-touch { display: inline; }
+  .walk-hint { left: auto; right: 14px; transform: none; bottom: calc(150px + env(safe-area-inset-bottom)); max-width: 60vw; border-radius: 16px; }
   .bar button { min-height: 40px; }
   input[type=range] { -webkit-appearance: none; appearance: none; height: 32px; background: transparent; margin: 0; }
   input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px;
