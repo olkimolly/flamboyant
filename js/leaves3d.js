@@ -128,7 +128,7 @@ export function syncLeaf3D() {
 // gugus datar mengecil dan di tempatnya muncul bunga 3D satu per satu di posisi bunga pada gambar itu,
 // menghadap arah yang sama. Angka acak per gugus sama di kedua sisi, jadi tepat saling menggantikan.
 // Jumlahnya dibatasi (terdekat dulu); gugus di luar batas tetap datar (uFlowerCut).
-export const FLOWER_LOD_MAX = isMobile ? 1500 : 7000;
+export const FLOWER_LOD_MAX = isMobile ? 3000 : 24000;
 const flowerLodMat = new THREE.MeshStandardMaterial({ map: flower3DMat.map, alphaTest: .5, side: THREE.DoubleSide, roughness: .55 });
 flowerLodMat.onBeforeCompile = sh => {
   sh.vertexShader = 'attribute vec3 aCluster;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -162,12 +162,32 @@ function layoutFor(tex) {
   flowerLayouts.set(tex, list);
   return list;
 }
-const _fCand = [], _m = new THREE.Matrix4(), _mm = new THREE.Matrix4();
-function updateNearFlowers(cp) {
+// Matriks bunga 3D tiap gugus dihitung sekali per mesh (gugus tidak berpindah; goyangan angin di shader),
+// jadi saat kamera bergerak cukup menyalin data gugus terdekat.
+const flowerCache = new WeakMap(), _m = new THREE.Matrix4(), _mm = new THREE.Matrix4();
+function clusterFlowers(o) {
+  let c = flowerCache.get(o);
+  if (c) return c;
+  const lay = layoutFor(o.material.map), K = lay.length, total = o.userData.total ?? o.count;
+  const mats = new Float32Array(total * K * 16), a = o.instanceMatrix.array;
+  for (let i = 0; i < total; i++) {
+    _m.fromArray(a, i * 16);
+    for (let k = 0; k < K; k++) _mm.multiplyMatrices(_m, lay[k]).toArray(mats, (i * K + k) * 16);
+  }
+  c = { K, mats };
+  flowerCache.set(o, c);
+  return c;
+}
+const _fCand = [], _lastFlowerCam = new V3(1e9, 0, 0);
+function updateNearFlowers(cp, dirty) {
+  // cukup diperbarui tiap kamera bergeser ±0,6 m: pergantian datar ↔ 3D sendiri dihitung di shader tiap frame
+  if (!dirty && cp.distanceToSquared(_lastFlowerCam) < .36) return;
+  _lastFlowerCam.copy(cp);
   flowerLod.count = 0;
   leafU.uFlowerCut.value = 1e4;
   if (leafU.uFlower3D.value < .5) return;
-  const R2 = (FL_FAR + .6) * (FL_FAR + .6);
+  const budget = Math.min(FLOWER_LOD_MAX, Math.round(S.leaf3DLimit * 9.6)); // kualitas tinggi ±24.000, sedang ±11.500
+  const R2 = (FL_FAR + .8) * (FL_FAR + .8);
   _fCand.length = 0;
   for (const o of treeGroup.children) {
     if (o.userData.role !== 'flower' || !o.count || !flowerMats.includes(o.material)) continue;
@@ -183,16 +203,14 @@ function updateNearFlowers(cp) {
   const SUN = flowerLodGeo.attributes.aSun.array, CL = flowerLodGeo.attributes.aCluster.array;
   let n = 0;
   for (const [d2, o, i] of _fCand) {
-    const lay = layoutFor(o.material.map);
-    if (n + lay.length > FLOWER_LOD_MAX) { leafU.uFlowerCut.value = Math.sqrt(d2) - .01; break; } // sisanya tetap datar
-    _m.fromArray(o.instanceMatrix.array, i * 16);
-    const sun = o.geometry.attributes.aSun.array[i];
-    for (const L of lay) {
-      _mm.multiplyMatrices(_m, L).toArray(M, n * 16);
-      C.set(o.instanceColor.array.subarray(i * 3, i * 3 + 3), n * 3);
+    const { K, mats } = clusterFlowers(o);
+    if (n + K > budget) { leafU.uFlowerCut.value = Math.sqrt(d2) - .01; break; } // sisanya tetap datar
+    M.set(mats.subarray(i * K * 16, (i + 1) * K * 16), n * 16);
+    const a = o.instanceMatrix.array, ci = o.instanceColor.array, sun = o.geometry.attributes.aSun.array[i];
+    for (let k = 0; k < K; k++, n++) {
+      C[n * 3] = ci[i * 3]; C[n * 3 + 1] = ci[i * 3 + 1]; C[n * 3 + 2] = ci[i * 3 + 2];
       SUN[n] = sun;
-      CL[n * 3] = _m.elements[12]; CL[n * 3 + 1] = _m.elements[13]; CL[n * 3 + 2] = _m.elements[14];
-      n++;
+      CL[n * 3] = a[i * 16 + 12]; CL[n * 3 + 1] = a[i * 16 + 13]; CL[n * 3 + 2] = a[i * 16 + 14];
     }
   }
   flowerLod.count = n;
@@ -208,8 +226,9 @@ export const _cand = [];
 export function updateNearLeaves() {
   const cp = camera.position;
   if (!S.leaf3DDirty && cp.distanceToSquared(_lastLeafCam) < .01) return;
+  const dirty = S.leaf3DDirty;
   S.leaf3DDirty = false; _lastLeafCam.copy(cp);
-  updateNearFlowers(cp);
+  updateNearFlowers(cp, dirty);
   _cand.length = 0;
   if (leafU.uLeaf3D.value < .5) { leaf3D.count = 0; return; } // dimatikan oleh pengaturan kualitas
   const R2 = LEAF3D_RADIUS * LEAF3D_RADIUS;

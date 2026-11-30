@@ -70,8 +70,9 @@ export function addTranslucency(sh, strength) {
 export const LEAF3D_NEAR = 1.8, LEAF3D_FAR = 4.5, LEAF3D_RADIUS = 4.8, LEAF3D_MAX = isMobile ? 600 : 2500;
 // diatur oleh pengaturan kualitas: uLeaf3D = 0 → daun 3D mati, daun datar tidak memudar saat dekat
 export const leafU = { uLeaf3D: { value: 1 }, uFlower3D: { value: 1 }, uFlowerCut: { value: 1e4 } };
-// Gugus bunga datar diganti bunga 3D (di posisi bunga-bunga pada gambarnya) antara FL_NEAR–FL_FAR meter.
-export const FL_NEAR = 2.2, FL_FAR = 5.5;
+// Gugus bunga datar diganti bunga 3D (di posisi bunga-bunga pada gambarnya): di bawah FL_NEAR meter semuanya
+// 3D, di atas FL_FAR semuanya datar, di antaranya tiap gugus berganti pada jarak acaknya sendiri.
+export const FL_NEAR = 7, FL_FAR = 13;
 S.leaf3DLimit = LEAF3D_MAX;
 // fadeNear: gugus bunga datar menghilang saat kamera dekat (digantikan bunga 3D)
 export function foliageMaterial(tex, fadeNear) {
