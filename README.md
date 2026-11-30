@@ -3,6 +3,8 @@
 Model 3D interaktif pohon flamboyan (*Delonix regia*) dengan three.js: bisa diputar 360°, siklus waktu
 24 jam, tiga musim, simulasi pertumbuhan dari biji, cuaca hujan, angin, makhluk kecil, suara alam, panel info edukasi, dan tur sinematik.
 
+**Coba langsung:** https://olkimolly.github.io/flamboyant/
+
 ## Menjalankan
 
 Buka lewat server web (mis. WAMP): `http://localhost/flamboyant/`.
@@ -16,6 +18,8 @@ browser memakai font cadangan.
 ```
 index.html        kerangka halaman: kanvas, bar kontrol, panel pengaturan & info, import map three.js
 css/style.css     semua gaya tampilan
+favicon.svg       ikon tab browser
+og-image.jpg      gambar pratinjau tautan (1200×630)
 js/               modul ES, dimuat berurutan oleh main.js
 vendor/three/     three.js r160 (MIT): build + addon yang dipakai saja
 ```
@@ -50,6 +54,15 @@ Bila memakai addon baru, salin juga file addon itu beserta file yang diimpornya.
 | `quality.js` | kualitas grafis & pemantau FPS |
 | `screenshot.js` | ambil gambar PNG resolusi tinggi |
 | `main.js` | titik masuk: memuat modul berurutan, membaca URL, menjalankan putaran animasi |
+
+### Publikasi (GitHub Pages) & pratinjau tautan
+
+- Situs dilayani GitHub Pages langsung dari branch `main` (folder root); setiap `git push` ke `main`
+  otomatis memperbarui situs dalam ±1 menit. File `.nojekyll` membuat GitHub menyajikan file apa adanya.
+- `index.html` berisi tag Open Graph & Twitter Card, sehingga tautan yang dibagikan (WhatsApp, Telegram,
+  Facebook, X, LinkedIn, Discord) tampil dengan judul, deskripsi, dan gambar `og-image.jpg` (1200×630).
+  Bila alamat situs berubah, perbarui juga URL di tag `og:url`, `og:image`, `twitter:image`, dan `canonical`.
+- `favicon.svg`: ikon tab browser berbentuk bunga flamboyan.
 
 ### Aturan dependensi
 
