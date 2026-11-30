@@ -118,6 +118,10 @@ body.touring canvas#c { cursor: default; }
 .info .note { font-size: 12.5px; color: var(--muted); }
 .info .src { font-size: 12px; color: var(--muted); }
 .info .src a { color: #ffc4ad; }
+.info section.memory { margin: 8px 0 10px; padding: 12px 14px 4px; border: 0; border-left: 3px solid var(--accent);
+  border-radius: 4px 12px 12px 4px; background: rgba(232,68,42,.09); }
+.info section.memory h3 { font-family: Fraunces, Georgia, serif; font-size: 16px; color: #ffd6c4; }
+.info section.memory p { font-style: italic; }
 .info .tip { font-size: 13px; background: rgba(255,255,255,.07); border-radius: 12px; padding: 8px 12px; margin: 6px 0 4px; }
 
 /* kartu info kecil saat bagian pohon diklik */
