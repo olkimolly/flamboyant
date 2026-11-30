@@ -1,6 +1,7 @@
 // Ayunan ban: ban bekas tergantung tali di dahan besar (tampil lewat Pengaturan), bisa dinaiki saat jalan-jalan.
 import * as THREE from 'three';
-import { $, S, V3, pickables, scene, setOn } from './core.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { $, S, TAU, V3, pickables, scene, setOn } from './core.js';
 import { canvasTex, makeCanvas } from './textures.js';
 import { windU } from './wind.js';
 import { hangSpots, treeBuild } from './tree.js';
@@ -22,15 +23,115 @@ export const swing = {
 export const TIRE_R = .36, TIRE_TUBE = .09, SEAT_Y = .45;
 const TIRE_C = SEAT_Y + TIRE_R;                       // tinggi pusat ban saat diam
 
-const rubber = new THREE.MeshStandardMaterial({ color: 0x191919, roughness: .82 });
-const ropeMat = new THREE.MeshStandardMaterial({ color: 0x3e3226, roughness: .95 });
-const tireGeo = new THREE.TorusGeometry(TIRE_R - TIRE_TUBE, TIRE_TUBE, 16, 44).scale(1, 1, 1.45); // telapak ban lebih lebar
+// ----- Ban mobil -----
+// Penampang ban (jari-jari dari sumbu, posisi melintang) diputar 360°: bibir dalam (bead) → dinding samping
+// yang menggembung → bahu membulat → telapak lebar yang hampir rata → sisi lainnya. Tekstur mengikuti
+// penampang itu: alur & blok telapak (aus di tengah), garis-garis dan huruf timbul di dinding samping.
+const TIRE_PROFILE = [
+  [.205, -.072], [.215, -.085], [.235, -.094], [.26, -.098], [.285, -.099], [.31, -.097], [.33, -.092], [.346, -.082], [.356, -.068],
+  [.36, -.052], [.362, -.026], [.363, 0], [.362, .026], [.36, .052],
+  [.356, .068], [.346, .082], [.33, .092], [.31, .097], [.285, .099], [.26, .098], [.235, .094], [.215, .085], [.205, .072],
+  [.2, .04], [.198, 0], [.2, -.04], [.205, -.072],
+];
+const TREAD = [8.5, 14.5], SIDE_A = [2, 6], SIDE_B = [17, 21];   // indeks penampang (untuk tekstur)
+function tireTexture() {
+  const W = 2048, H = 512, [c, g] = makeCanvas(W, H), n = TIRE_PROFILE.length - 1, V = i => H - i / n * H; // v=0 di bawah kanvas
+  g.fillStyle = '#333333'; g.fillRect(0, 0, W, H);
+  const y0 = V(TREAD[1]), y1 = V(TREAD[0]), mid = (y0 + y1) / 2, th = y1 - y0;
+  // telapak: sedikit lebih terang (aus berdebu) dengan alur melingkar & blok miring
+  g.fillStyle = '#403e3a'; g.fillRect(0, y0, W, th);
+  g.fillStyle = '#0b0b0b';
+  for (const f of [-.27, 0, .27]) g.fillRect(0, mid + f * th - 3, W, 6);            // tiga alur melingkar
+  const blocks = 72;
+  for (let k = 0; k < blocks; k++) {                                                 // alur melintang zig-zag
+    const x = k / blocks * W;
+    for (const [a, b, off] of [[y0, mid - .27 * th, 0], [mid - .27 * th, mid, 10], [mid, mid + .27 * th, -10], [mid + .27 * th, y1, 0]]) {
+      g.lineWidth = 4; g.strokeStyle = '#0d0d0d';
+      g.beginPath(); g.moveTo(x + off, a); g.lineTo(x + off + 9, b); g.stroke();
+    }
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x + 12, y0 + th * .06, 3, th * .12); // lamel kecil di bahu
+    g.fillRect(x + 12, y1 - th * .18, 3, th * .12);
+  }
+  for (let i = 0; i < 900; i++) {                                                    // debu & goresan pada telapak
+    g.fillStyle = `rgba(${Math.random() < .5 ? '120,110,95' : '0,0,0'},${.05 + Math.random() * .1})`;
+    g.fillRect(Math.random() * W, y0 + Math.random() * th, 2 + Math.random() * 10, 1 + Math.random() * 2);
+  }
+  // dinding samping: garis-garis melingkar & huruf/angka timbul di setengah keliling
+  for (const [i0, i1] of [SIDE_A, SIDE_B]) {
+    const a = V(i1), b = V(i0);
+    g.strokeStyle = 'rgba(78,78,78,.9)'; g.lineWidth = 3;
+    for (const f of [.12, .88]) { g.beginPath(); g.moveTo(0, a + (b - a) * f); g.lineTo(W, a + (b - a) * f); g.stroke(); }
+    g.fillStyle = '#585858';
+    for (const start of [.08, .58]) {
+      let x = start * W;
+      for (let ch = 0; ch < 14; ch++) {
+        const w = 14 + Math.random() * 14, h = (b - a) * .38;
+        if (Math.random() < .2) { x += 18; continue; }                               // spasi antar kata
+        g.fillRect(x, a + (b - a) * .31, w, h); g.fillStyle = '#333333';
+        g.fillRect(x + 4, a + (b - a) * .31 + 4, w - 8, h - 8); g.fillStyle = '#585858'; // huruf "berongga"
+        x += w + 6;
+      }
+    }
+  }
+  const t = canvasTex(c); t.wrapS = THREE.RepeatWrapping;
+  return t;
+}
+const tireTex = tireTexture();
+const rubber = new THREE.MeshStandardMaterial({ map: tireTex, bumpMap: tireTex, bumpScale: 3, roughness: .88, color: 0xffffff, envMapIntensity: .35 });
+const tireGeo = new THREE.LatheGeometry(TIRE_PROFILE.map(([r, y]) => new THREE.Vector2(r, y)), 96).rotateX(Math.PI / 2);
 const tire = new THREE.Mesh(tireGeo, rubber);
-const rope = new THREE.Mesh(new THREE.CylinderGeometry(.011, .011, 1, 6).translate(0, -.5, 0), ropeMat);
-const knot = new THREE.Mesh(new THREE.SphereGeometry(.03, 10, 8), ropeMat);
-const loop = new THREE.Mesh(new THREE.TorusGeometry(.05, .012, 6, 16), ropeMat); // lilitan tali di dahan
-for (const m of [tire, rope, knot, loop]) { m.castShadow = true; m.receiveShadow = true; m.userData.role = 'swing'; scene.add(m); }
-pickables.push(tire, rope);
+
+// ----- Tali tambang -----
+// Tiga untai yang saling memilin (heliks), tiap untai bertekstur serat rami. Bagian atas dililitkan beberapa
+// kali pada dahan, bagian bawah dililitkan pada ban.
+function fiberTexture() {
+  const [c, g] = makeCanvas(64, 64);
+  g.fillStyle = '#8d7148'; g.fillRect(0, 0, 64, 64);
+  for (let i = 0; i < 160; i++) {
+    const y = Math.random() * 64, l = 40 + Math.random() * 30;
+    g.strokeStyle = `hsla(${32 + Math.random() * 10},${30 + Math.random() * 20}%,${Math.random() < .5 ? 22 + Math.random() * 12 : 50 + Math.random() * 15}%,.55)`;
+    g.lineWidth = .6 + Math.random();
+    for (const oy of [-64, 0, 64]) { g.beginPath(); g.moveTo(-8, y + oy); g.lineTo(l, y + oy + 18); g.stroke(); }
+  }
+  const t = canvasTex(c, true);
+  return t;
+}
+const fiberTex = fiberTexture();
+const ropeMat = new THREE.MeshStandardMaterial({ map: fiberTex, bumpMap: fiberTex, bumpScale: 1.5, roughness: .96, color: 0xc9b89a });
+const STRAND_R = .0085, ROPE_R = .017, PITCH = .07;
+class PathCurve extends THREE.Curve {
+  constructor(fn) { super(); this.fn = fn; }
+  getPoint(t, target = new V3()) { return this.fn(t, target); }
+}
+// tali lurus sepanjang len ke arah -Y: tiga untai berpilin
+function ropeGeometry(len) {
+  const parts = [];
+  for (let k = 0; k < 3; k++) {
+    const ph = k / 3 * TAU, turns = len / PITCH;
+    const curve = new PathCurve((t, o) => { const a = ph + t * turns * TAU; return o.set(Math.cos(a) * STRAND_R, -t * len, Math.sin(a) * STRAND_R); });
+    const g = new THREE.TubeGeometry(curve, Math.ceil(turns * 10), STRAND_R * 1.05, 6, false);
+    const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * len / .03); // serat berulang tiap 3 cm
+    parts.push(g);
+  }
+  return mergeGeometries(parts);
+}
+// tali tunggal (tanpa untai) mengikuti lintasan: untuk lilitan
+function wrapGeometry(fn, length, segs) {
+  const g = new THREE.TubeGeometry(new PathCurve(fn), segs, ROPE_R * .85, 7, false);
+  const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * length / .03);
+  return g;
+}
+const rope = new THREE.Mesh(new THREE.BufferGeometry(), ropeMat);
+const coil = new THREE.Mesh(new THREE.BufferGeometry(), ropeMat);   // lilitan di dahan (dibuat saat dahan dipilih)
+// lilitan di ban: dua putaran mengelilingi penampang ban di bagian atasnya (koordinat lokal ban)
+const tireWrap = new THREE.Mesh(mergeGeometries([-.022, .022].map(x => {
+  const ry = (.363 - .198) / 2 + ROPE_R * .7, rz = .099 + ROPE_R * .7, cy = (.363 + .198) / 2;
+  return wrapGeometry((t, o) => o.set(x + (t - .5) * .02, cy + Math.cos(t * TAU) * ry, Math.sin(t * TAU) * rz), TAU * .14, 40);
+})), ropeMat);
+tire.add(tireWrap);
+for (const m of [tire, rope, coil, tireWrap]) { m.castShadow = true; m.receiveShadow = true; m.userData.role = 'swing'; }
+scene.add(tire, rope, coil);
+pickables.push(tire, rope, coil);
 // tanah gundul bekas kaki di bawah ayunan (memanjang searah ayunan)
 function wornTexture() {
   const N = 256, [c, g] = makeCanvas(N, N);
@@ -63,9 +164,21 @@ function choose() {
     if (score > bs) { bs = score; best = h; }
   }
   if (!best) return;
-  swing.pivot0.copy(best.p).y -= best.r * .9;        // tali melilit di sisi bawah dahan
+  swing.pivot0.copy(best.p).y -= best.r * .9;        // tali turun dari sisi bawah dahan
   swing.dir.set(-best.tan.z, 0, best.tan.x).normalize(); // berayun tegak lurus dahan
   swing.theta = swing.omega = 0; swing.ready = true;
+  // tali dibuat sepanjang jaraknya saat diam (tiap frame hanya sedikit direntang/dipendekkan)
+  swing.branch0 = best.p.clone();
+  swing.rope0 = Math.max(.5, swing.pivot0.y - TIRE_C - TIRE_R - .015);
+  rope.geometry.dispose(); rope.geometry = ropeGeometry(swing.rope0);
+  // lilitan: 3 putaran mengelilingi dahan, berpusat di sumbu dahan
+  const bt = best.tan.clone().normalize(), u = new V3().crossVectors(bt, new V3(0, 1, 0)).normalize(), v = new V3().crossVectors(u, bt);
+  const rr = best.r + ROPE_R * .8, turns = 3, span = .1;
+  coil.geometry.dispose();
+  coil.geometry = wrapGeometry((t, o) => {
+    const a = -Math.PI / 2 + t * turns * TAU;                           // mulai & selesai di sisi bawah dahan
+    return o.copy(bt).multiplyScalar((t - .5) * span).addScaledVector(u, Math.cos(a) * rr).addScaledVector(v, Math.sin(a) * rr);
+  }, turns * TAU * rr, 120);
 }
 export const swingVisible = () => S.swingOn && swing.ready && S.age > .9;
 export function setSwingEnabled(on) {
@@ -89,7 +202,7 @@ const _top = new V3(), _q = new THREE.Quaternion(), _Y = new V3(0, -1, 0), _f = 
 export function updateSwing(dt, t) {
   if (swing.build !== treeBuild.n) choose();
   const vis = swingVisible();
-  for (const m of [tire, rope, knot, loop, patch]) m.visible = vis;
+  for (const m of [tire, rope, coil, patch]) m.visible = vis;
   if (!vis) { swing.riding = false; return; }
   const sc = S.treeScale;
   treeSwayJS(swing.pivot0, t, swing.pivot).multiplyScalar(sc);
@@ -114,12 +227,11 @@ export function updateSwing(dt, t) {
   swing.tire.y -= Math.cos(swing.theta) * swing.L;
   swing.up.subVectors(swing.pivot, swing.tire).normalize();
   // tali: dari dahan ke sisi atas ban
-  _top.copy(swing.tire).addScaledVector(swing.up, TIRE_R - .02);
+  _top.copy(swing.tire).addScaledVector(swing.up, TIRE_R + .012);
   rope.position.copy(swing.pivot);
   _f.subVectors(_top, swing.pivot); const len = _f.length();
-  rope.quaternion.setFromUnitVectors(_Y, _f.normalize()); rope.scale.set(1, len, 1);
-  knot.position.copy(_top);
-  loop.position.copy(swing.pivot).y += .03; loop.rotation.set(0, Math.atan2(swing.dir.x, swing.dir.z), 0);
+  rope.quaternion.setFromUnitVectors(_Y, _f.normalize()); rope.scale.set(1, len / swing.rope0, 1);
+  treeSwayJS(swing.branch0, t, coil.position).multiplyScalar(sc);
   // ban: lubangnya menghadap arah ayunan, berputar pelan pada talinya saat tidak dinaiki
   swing.twist += ((swing.riding ? 0 : Math.sin(t * .37) * .35 + Math.sin(t * .13) * .2) - swing.twist) * Math.min(1, dt * 1.5);
   _f.copy(swing.dir).applyAxisAngle(swing.up, swing.twist);
