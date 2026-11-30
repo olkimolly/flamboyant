@@ -79,10 +79,96 @@ export function soilTexture() {
   }
   return canvasTex(c);
 }
+// Detail tanah untuk tampilan dekat: satu ubin = 25 cm (±0,5 mm per piksel), bisa diulang tanpa sambungan.
+// Butiran halus, gumpalan kecil bertepi terang-gelap (kesan timbul), kerikil, serpihan anak daun kering
+// (±5 mm) dan ranting halus. Dipakai shader tanah gundul hanya di dekat kamera.
+export const SOIL_DETAIL_TILE = .25;
+export function soilDetailTexture() {
+  const S = 512, [c, g] = makeCanvas(S, S);
+  // dasar: butiran per piksel dengan variasi gelap-terang
+  const img = g.createImageData(S, S), d = img.data;
+  for (let i = 0; i < S * S; i++) {
+    const v = .86 + Math.random() * .24 + (Math.random() < .03 ? -.22 : 0);
+    d[i * 4] = 92 * v; d[i * 4 + 1] = 68 * v; d[i * 4 + 2] = 48 * v; d[i * 4 + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  // gambar berulang di tepi agar ubin menyambung
+  const wrap = (x, y, r, fn) => {
+    for (const ox of [0, x < r ? S : 0, x > S - r ? -S : 0]) for (const oy of [0, y < r ? S : 0, y > S - r ? -S : 0]) fn(x + ox, y + oy);
+  };
+  const ell = (x, y, rx, ry, rot, fill) => { g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, TAU); g.fill(); };
+  for (let i = 0; i < 3200; i++) { // remah & gumpalan tanah kecil: warnanya dekat warna dasar, bayangan tipis
+    const x = Math.random() * S, y = Math.random() * S, r = .8 + Math.pow(Math.random(), 2.5) * 4.5, rot = Math.random() * TAU;
+    const l = 24 + Math.random() * 9, h = 22 + Math.random() * 10, a = .55 + Math.random() * .35;
+    wrap(x, y, r + 2, (X, Y) => {
+      ell(X + r * .3, Y + r * .35, r, r * .8, rot, 'rgba(25,16,10,.22)');
+      ell(X, Y, r, r * .8, rot, `hsla(${h},30%,${l}%,${a})`);
+      if (r > 2) ell(X - r * .3, Y - r * .3, r * .45, r * .3, rot, `hsla(${h},26%,${l + 7}%,.3)`);
+    });
+  }
+  for (let i = 0; i < 55; i++) { // kerikil kecil keabuan (tidak terlalu terang)
+    const x = Math.random() * S, y = Math.random() * S, r = 1.2 + Math.random() * 3, rot = Math.random() * TAU;
+    const l = 34 + Math.random() * 14;
+    wrap(x, y, r + 2, (X, Y) => {
+      ell(X + r * .35, Y + r * .4, r, r * .7, rot, 'rgba(20,14,10,.35)');
+      ell(X, Y, r, r * .7, rot, `hsl(${28 + Math.random() * 12},${6 + Math.random() * 8}%,${l}%)`);
+      ell(X - r * .3, Y - r * .3, r * .35, r * .22, rot, 'rgba(255,248,235,.18)');
+    });
+  }
+  for (let i = 0; i < 45; i++) { // serpihan anak daun kering (±5 × 2 mm) dengan tulang daun
+    const x = Math.random() * S, y = Math.random() * S, L = 7 + Math.random() * 6, W = 2.2 + Math.random() * 1.4, rot = Math.random() * TAU;
+    const col = Math.random() < .55 ? `hsl(${30 + Math.random() * 10},${26 + Math.random() * 14}%,${26 + Math.random() * 12}%)`
+                                     : `hsl(${20 + Math.random() * 10},${24 + Math.random() * 12}%,${15 + Math.random() * 8}%)`;
+    wrap(x, y, L + 2, (X, Y) => {
+      ell(X + 1.2, Y + 1.4, L, W, rot, 'rgba(20,12,8,.4)');
+      ell(X, Y, L, W, rot, col);
+      g.strokeStyle = 'rgba(30,20,12,.45)'; g.lineWidth = .7;
+      g.beginPath(); g.moveTo(X - Math.cos(rot) * L * .9, Y - Math.sin(rot) * L * .9); g.lineTo(X + Math.cos(rot) * L * .9, Y + Math.sin(rot) * L * .9); g.stroke();
+    });
+  }
+  for (let i = 0; i < 18; i++) { // ranting halus
+    const x = Math.random() * S, y = Math.random() * S, L = 15 + Math.random() * 40, b = Math.random() * TAU, w = 1.2 + Math.random() * 1.3;
+    const ex = Math.cos(b) * L, ey = Math.sin(b) * L, bend = (Math.random() - .5) * 10;
+    wrap(x, y, L + 4, (X, Y) => {
+      for (const [ox, oy, col, lw] of [[1.2, 1.4, 'rgba(15,10,6,.45)', w + .6], [0, 0, `hsl(${22 + Math.random() * 8},30%,${22 + Math.random() * 10}%)`, w]]) {
+        g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(X + ox, Y + oy); g.quadraticCurveTo(X + ex / 2 - ey / L * bend + ox, Y + ey / 2 + ex / L * bend + oy, X + ex + ox, Y + ey + oy); g.stroke();
+      }
+    });
+  }
+  return canvasTex(c, true);
+}
+export const soilDetail = soilDetailTexture();
 export const soil = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial({
   map: soilTexture(), transparent: true, depthWrite: false, roughness: 1, envMapIntensity: .45,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
 }));
+// Dari dekat (< ±3 m), serpihan kasar tekstur tanah diganti detail halus di koordinat dunia: warna rata-rata
+// setempat diambil dari mipmap tekstur kasar (tanpa serpihannya), lalu dikalikan detail halus. Dua ubin detail
+// berskala beda dipilih bergantian lewat variasi skala besar, dan terang-gelapnya diambil dari tekstur makro,
+// supaya pengulangan ubin tidak terlihat.
+// Tanah juga dibuat lebih rapat (tidak tembus ke tekstur rumput) di bagian tengahnya.
+soil.material.onBeforeCompile = sh => {
+  sh.uniforms.uSoilDetail = { value: soilDetail };
+  sh.uniforms.uMacro = { value: macro.tex };
+  sh.vertexShader = 'varying vec3 vSoilWP;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\n vSoilWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
+  sh.fragmentShader = 'uniform sampler2D uSoilDetail; uniform sampler2D uMacro; varying vec3 vSoilWP;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+    `#include <map_fragment>
+     { float nearK = 1. - smoothstep(.6, 3.2, distance(cameraPosition, vSoilWP));
+       if (nearK > 0.) {
+         vec4 low = texture2D(map, vMapUv, 5.);
+         vec3 d1 = texture2D(uSoilDetail, vSoilWP.xz / ${SOIL_DETAIL_TILE.toFixed(2)}).rgb;
+         vec3 d2 = texture2D(uSoilDetail, vSoilWP.xz / ${(SOIL_DETAIL_TILE * 1.37).toFixed(3)} + vec2(.31, .77)).rgb;
+         float pick = smoothstep(.42, .58, texture2D(uMacro, vSoilWP.xz * .9).g);
+         // variasi gelap-terang skala besar dari tekstur makro (tidak berulang), bukan dari ubin detail
+         vec3 det = mix(d1, d2, pick) * mix(.82, 1.18, texture2D(uMacro, vSoilWP.xz * 1.7 + .23).r);
+         float lum = dot(low.rgb, vec3(.3, .59, .11));
+         vec3 fine = det * clamp(lum / .06, .7, 1.3) * diffuse;
+         diffuseColor.rgb = mix(diffuseColor.rgb, fine, nearK);
+         diffuseColor.a = mix(diffuseColor.a, clamp(low.a * 1.8, 0., 1.), nearK);
+       } }`);
+};
 soil.rotation.x = -Math.PI / 2; soil.rotation.z = Math.random() * TAU;
 soil.position.y = .01; soil.receiveShadow = true;
 scene.add(soil);

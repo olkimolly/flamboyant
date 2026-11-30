@@ -88,7 +88,7 @@ export function setAge(a, follow) {
   const k = S.treeScale / prevScale;
   if (k !== 1) for (const p of petals) if (p.y > .05) { p.x *= k; p.y *= k; p.z *= k; }
   treeGroup.scale.setScalar(S.treeScale);
-  soil.scale.setScalar(Math.max(.15, S.treeScale));
+  soil.scale.setScalar(Math.max(.25, S.treeScale));
   controls.minDistance = Math.max(.1, 6 * S.viewScale);
   // biji & kecambah boleh dilihat dari sangat dekat: bidang potong depan kamera diperkecil sementara
   const near = S.viewScale < .03 ? .015 : .1;
