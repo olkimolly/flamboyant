@@ -6,7 +6,7 @@ import { lightU } from './sky.js';
 import { ground, seasonU } from './ground.js';
 import { windDepthMaterial } from './wind.js';
 import {
-  barkMat, budGeo, budMat, flower3DMat, flowerGeo, flowerMats, foliageU, groundFlowerMat, leafMats,
+  barkMat, budGeo, budMat, cotyledonGeo, cotyledonMat, flower3DMat, flowerGeo, flowerMats, foliageU, groundFlowerMat, leafMats,
   litterTex, petalTex, planeGeo, podGeos, podMat, podTwigGeo, podTwigMat, rotateAway, tubeGeo
 } from './foliage.js';
 import { fallMesh, groundPetalMat, pd, petals, spawnPetal } from './petals.js';
@@ -82,6 +82,9 @@ export function updateSunLight() {
 // Ukuran keseluruhan pohon menurut usia (0 = kecambah, 1 = dewasa): cepat di awal, melambat menjelang dewasa.
 export const growthScale = a => .03 + .97 * Math.pow(Math.max(a, 0), .62);
 
+// Batang utama (untuk biji & kotiledon di growth.js): titik tembus tanah, kurva, dan waktu tumbuhnya.
+export const trunkInfo = { ground: new V3(), curve: null, born: 0, dur: .2 };
+
 export function buildTree(seed) {
   reseed(seed);
   treeGroup.children.forEach(o => {
@@ -130,6 +133,10 @@ export function buildTree(seed) {
       flare: o.flare, flareLen: o.flareLen, noise: q[2], flute: o.flute, phase: rand() * TAU,
       ao: o.ao, aoStart: o.aoStart, cap: true,
     }), start, born, dur));
+    if (depth === 0) {
+      Object.assign(trunkInfo, { curve, born, dur });
+      for (let t = 0; t <= 1; t += .005) { const P = curve.getPointAt(t); if (P.y >= 0) { trunkInfo.ground.set(P.x, 0, P.z); break; } }
+    }
     if (depth >= 3) nodes.push({ p: end.clone(), depth, born: done });
     if (depth >= 4) nodes.push({ p: curve.getPointAt(.5), depth: 'mid', born: born + dur * .6 });
     if (depth >= 2) segs.push({ a: curve.getPointAt(.15), b: end.clone(), r: rEnd, depth, done });
@@ -218,7 +225,7 @@ export function buildTree(seed) {
       c.points[0], G(.45, .55), .35));
   }
   const lean = new V3(R(-.1, .1), 1, R(-.1, .1)).normalize();
-  grow(new V3(0, -.2, 0), lean, R(2.4, 2.9), .44, 0, new V3(0, 1, 0), { flare: .45, flareLen: .55, flute: .22 });
+  grow(new V3(0, -.2, 0), lean, R(2.4, 2.9), .44, 0, new V3(0, 1, 0), { flare: .45, flareLen: .55, flute: .22, born: .02 });
 
   // Isi celah: titik-titik tajuk yang masih kosong diberi ranting berbunga
   // yang tersambung ke cabang terdekat.
@@ -341,9 +348,24 @@ export function buildTree(seed) {
         .setPosition(j.P.clone().addScaledVector(dirL, s * .42));
       const b = G(1, 1.2);
       jl[Math.floor(grand() * jl.length)].push({ m, c: col.setRGB(b * G(.82, .95), b * 1.05, b * G(.6, .8)).clone(),
-        b: j.born, d: Math.min(j.born + G(.16, .26), .72) });
+        b: j.born, d: Math.min(j.born + G(.22, .34), .72) });
     }
     jl.forEach((l, i) => makeInst(planeGeo, l, leafMats[i], .11, true, 'leafYoung', grand));
+  }
+
+  // Daun lembaga (kotiledon): dua daun tebal membulat yang terangkat di ujung batang kecambah, berisi
+  // cadangan makanan dari biji. Panjangnya ±3 cm saat muncul; gugur setelah daun sejati tumbuh.
+  {
+    const c = trunkInfo.curve, t = .2, P = c.getPointAt(t);
+    const bornC = trunkInfo.born + trunkInfo.dur * (.03 + .55 * t + .4 * t * t) + .004;
+    const s = .03 / growthScale(bornC + .03), az0 = grand() * TAU, X = new V3(1, 0, 0), list = [];
+    for (const k of [0, 1]) {
+      const az = az0 + k * Math.PI, out = new V3(Math.cos(az), .3, Math.sin(az)).normalize();
+      const q = new THREE.Quaternion().setFromUnitVectors(X, out);
+      list.push({ m: new THREE.Matrix4().compose(P.clone().addScaledVector(out, s * .56), q, new V3(s, s * .26, s * .6)),
+        c: new THREE.Color(1, 1, 1), b: bornC, d: G(.2, .24) });
+    }
+    makeInst(cotyledonGeo, list, cotyledonMat, 0, false, 'cotyledon', grand);
   }
 
   // bunga 3D dalam malai (karangan) di ujung-ujung ranting, ditambah kuncup
@@ -613,7 +635,7 @@ export function updateCounts() {
       if (ud.colors && o.visible) { o.instanceColor.array.set(ud.colors[cfg.podAge]); o.instanceColor.needsUpdate = true; }
     } else if (cfg[role] !== undefined && ud.total !== undefined) {
       o.count = Math.round(ud.total * cfg[role] * (role === 'ground' || role === 'groundFlower' ? groundAge : 1));
-      o.visible = o.count > 0 && !(role === 'leafYoung' && S.age > .8); // daun muda sudah gugur semua
+      o.visible = o.count > 0 && !(role === 'leafYoung' && S.age > .8) && !(role === 'cotyledon' && S.age > .3); // sudah gugur
     }
   }
   S.fallFactor = cfg.fall * (cfg.fallLitter ? ss(S.age, .25, .5) : ss(S.age, .55, .75));

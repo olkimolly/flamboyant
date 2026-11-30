@@ -11,7 +11,8 @@ export function homeView() {
   const halfW = (canopy.r + 1.5) * v;
   let dist = halfW / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(aspect, 1.7)) + canopy.r * .5 * v;
   dist = THREE.MathUtils.clamp(dist, controls.minDistance, controls.maxDistance - 2);
-  const dir = new V3(.66, .12, .75).normalize();
+  // biji/kecambah yang sangat kecil dilihat lebih dari atas, supaya tidak terhalang tanah & rumput
+  const dir = new V3(.66, .12 + .45 * (1 - THREE.MathUtils.smoothstep(v, .005, .05)), .75).normalize();
   return { pos: target.clone().addScaledVector(dir, dist), target };
 }
 export function resetCamera(animate) {

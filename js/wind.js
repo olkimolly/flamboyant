@@ -46,7 +46,7 @@ vec3 treeGrowMesh(vec3 p) {
   float g = clamp((uAge - aLife.x) / max(aLife.y, 1e-3), 0., 1.);
   g = 1. - (1. - g) * (1. - g);                                                // panjang: cepat di awal, melambat
   float f = clamp((uAge - aLife.x) / max(1. - aLife.x, .05), 0., 1.);
-  float thick = (.12 + .88 * pow(f, 1.3)) * sqrt(g);                           // tebal
+  float thick = (.015 + .985 * pow(f, 1.3)) * g;                           // tebal
   // ujung cabang yang sedang memanjang meruncing (u = posisi relatif di sepanjang cabang)
   float u = length(aAxis - aBase.xyz) / max(aBase.w, 1e-3);
   thick *= 1. - smoothstep(.3, 1., u) * .85 * (1. - g * g);

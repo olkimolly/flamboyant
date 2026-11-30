@@ -456,3 +456,9 @@ export function rotateAway(d, ang, az) {
   const perp = u.multiplyScalar(Math.cos(az)).addScaledVector(v, Math.sin(az));
   return d.clone().multiplyScalar(Math.cos(ang)).addScaledVector(perp, Math.sin(ang)).normalize();
 }
+
+// Daun lembaga (kotiledon) kecambah: dua daun tebal membulat berwarna hijau, ikut lenturan angin.
+// Panjang geometri = 1 pada sumbu x (diskalakan per instance).
+export const cotyledonGeo = new THREE.SphereGeometry(.5, 18, 10);
+export const cotyledonMat = new THREE.MeshStandardMaterial({ color: 0x6c9a32, roughness: .5 });
+cotyledonMat.onBeforeCompile = sh => addTreeWind(sh, 'instance', true);

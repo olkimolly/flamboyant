@@ -11,7 +11,7 @@ import { birds, butterflies } from './creatures.js';
 import { setTimelapse, setWeather, timelapse } from './weather.js';
 import { audio, setSound } from './audio.js';
 import { resetCamera } from './camera.js';
-import { growth, setAge, setGrowing, stageOf } from './growth.js';
+import { growth, seedMeshes, setAge, setGrowing, stageOf } from './growth.js';
 
 // ---------- UI ----------
 export const setRotate = on => { controls.autoRotate = on; setOn($('btnRotate'), on); };
@@ -113,6 +113,8 @@ export const PART_INFO = {
   leaf: ['Daun majemuk menyirip ganda', 'Satu daun (30–50 cm) terdiri dari 20–40 pasang sirip, masing-masing berisi 10–20 pasang anak daun kecil — karena itu tajuknya tampak lembut seperti bulu.', 'i-daun'],
   leafDry: ['Daun menjelang gugur', 'Saat kemarau panjang, anak-anak daun menguning lalu berguguran. Pohon menghemat air dengan meranggas sampai hujan kembali datang.', 'i-musim'],
   pod: ['Polong biji', 'Polong pipih berkayu sepanjang 30–60 cm berisi sekitar 18–45 biji keras. Hijau saat muda, lalu cokelat tua hampir hitam dan terbelah dua ketika matang.', 'i-polong'],
+  seed: ['Biji flamboyan', 'Biji lonjong sekitar 2 cm, keras dan belang cokelat. Kulitnya tebal dan sulit ditembus air, sehingga di alam biji bisa lama menunggu sebelum berkecambah.', 'i-tumbuh'],
+  cotyledon: ['Daun lembaga (kotiledon)', 'Dua daun pertama yang tebal dan membulat. Isinya cadangan makanan dari biji untuk kecambah, dan gugur setelah daun majemuk sejati tumbuh.', 'i-tumbuh'],
   bark: ['Batang & cabang', 'Kulit batang halus abu-kecokelatan dengan pangkal yang melebar dan akar banir. Cabang-cabangnya menyebar membentuk tajuk payung yang lebar.', 'i-batang'],
   ground: ['Kelopak yang gugur', 'Kelopak yang berguguran menghampar merah di bawah tajuk — pemandangan khas saat flamboyan berbunga lebat.', 'i-bunga'],
   groundDry: ['Serasah daun kering', 'Anak-anak daun yang gugur saat kemarau menutupi tanah di bawah pohon dan perlahan terurai menjadi bahan organik.', 'i-musim'],
@@ -159,7 +161,7 @@ export function pickAt(x, y) {
   _ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
   raycaster.setFromCamera(_ndc, camera);
   for (const o of [leaf3D, butterflies, birds]) o.boundingSphere = null; // objek bergerak: batasnya dihitung ulang
-  const objs = [...treeGroup.children, leaf3D, butterflies, birds]
+  const objs = [...treeGroup.children, ...seedMeshes, leaf3D, butterflies, birds]
     .filter(o => o.visible && o.userData.role && (!o.isInstancedMesh || o.count > 0));
   // bagian pohon yang belum tumbuh (pohon muda) tidak tampil, jadi juga tidak bisa diklik
   const hit = raycaster.intersectObjects(objs, false).find(h => {
