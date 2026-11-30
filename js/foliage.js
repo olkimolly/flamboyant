@@ -69,19 +69,21 @@ export function addTranslucency(sh, strength) {
 // di atas FAR sepenuhnya datar, di antaranya keduanya bergantian lewat pola dithering yang sama.
 export const LEAF3D_NEAR = 1.8, LEAF3D_FAR = 4.5, LEAF3D_RADIUS = 4.8, LEAF3D_MAX = isMobile ? 600 : 2500;
 // diatur oleh pengaturan kualitas: uLeaf3D = 0 → daun 3D mati, daun datar tidak memudar saat dekat
-export const leafU = { uLeaf3D: { value: 1 } };
+export const leafU = { uLeaf3D: { value: 1 }, uFlower3D: { value: 1 }, uFlowerCut: { value: 1e4 } };
+// Gugus bunga datar diganti bunga 3D (di posisi bunga-bunga pada gambarnya) antara FL_NEAR–FL_FAR meter.
+export const FL_NEAR = 2.2, FL_FAR = 5.5;
 S.leaf3DLimit = LEAF3D_MAX;
 // fadeNear: gugus bunga datar menghilang saat kamera dekat (digantikan bunga 3D)
 export function foliageMaterial(tex, fadeNear) {
   const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: .5, side: THREE.DoubleSide, roughness: .75 });
-  m.defines = fadeNear ? { FADE_NEAR: '' }
+  m.defines = fadeNear ? { FADE_NEAR: '', FL_NEAR: FL_NEAR.toFixed(2), FL_FAR: FL_FAR.toFixed(2) }
     : { LEAF_NEAR: '', LEAF3D_NEAR: LEAF3D_NEAR.toFixed(2), LEAF3D_FAR: LEAF3D_FAR.toFixed(2) };
   m.onBeforeCompile = sh => {
     sh.uniforms.uTime = timeU;
     sh.uniforms.uCenter = foliageU.uCenter;
     sh.uniforms.uAxes = foliageU.uAxes;
-    sh.uniforms.uLeaf3D = leafU.uLeaf3D;
-    sh.vertexShader = 'uniform float uTime; uniform vec3 uCenter; uniform vec3 uAxes; uniform float uLeaf3D;\n' + sh.vertexShader
+    sh.uniforms.uLeaf3D = leafU.uLeaf3D; sh.uniforms.uFlower3D = leafU.uFlower3D; sh.uniforms.uFlowerCut = leafU.uFlowerCut;
+    sh.vertexShader = 'uniform float uTime; uniform vec3 uCenter; uniform vec3 uAxes; uniform float uLeaf3D, uFlower3D, uFlowerCut;\n' + sh.vertexShader
       // normal "kubah" agar tajuk tampak menyatu dan bervolume
       .replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
         { vec3 ip = instanceMatrix[3].xyz;
@@ -99,7 +101,9 @@ export function foliageMaterial(tex, fadeNear) {
           float vis = smoothstep(.06, .28, abs(dot(nW, toC / max(dC, 1e-4))));
           float rnd = fract(sin(dot(instanceMatrix[3].xyz, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
           #ifdef FADE_NEAR
-            vis *= smoothstep(rnd * .75, rnd * .75 + .25, smoothstep(.9, 2.6, dC));
+            // ada bunga 3D pengganti (kualitas sedang/tinggi): bergantian mulai FL_FAR; tanpa itu: hanya saat sangat dekat
+            float flod = dC > uFlowerCut ? 1. : smoothstep(rnd - .08, rnd + .08, smoothstep(FL_NEAR, FL_FAR, dC));
+            vis *= mix(smoothstep(rnd * .75, rnd * .75 + .25, smoothstep(.9, 2.6, dC)), flod, uFlower3D);
           #endif
           #ifdef LEAF_NEAR
             vis *= mix(1., smoothstep(rnd - .08, rnd + .08, smoothstep(LEAF3D_NEAR, LEAF3D_FAR, dC)), uLeaf3D);

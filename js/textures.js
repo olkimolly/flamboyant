@@ -188,17 +188,21 @@ export function flowerTexture(seed) {
   const [c, g] = makeCanvas(256, 256);
   drawFern(g, rnd, 70, 230, 120, -0.5);
   drawFern(g, rnd, 190, 235, 110, 0.45);
-  const n = 8 + Math.floor(rnd() * 4);
+  const n = 8 + Math.floor(rnd() * 4), layout = [];
   for (let i = 0; i < n; i++) {
     const a = rnd() * TAU, d = Math.sqrt(rnd()) * 76;
-    drawFlower(g, 128 + Math.cos(a) * d, 128 + Math.sin(a) * d, 22 + rnd() * 12, rnd() * TAU, rnd);
+    const x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, r = 22 + rnd() * 12, rot = rnd() * TAU;
+    drawFlower(g, x, y, r, rot, rnd);
+    layout.push({ x: (x - 128) / 256, y: (128 - y) / 256, r: r / 256, rot }); // satuan bidang (lebar 1)
   }
   for (let i = 0; i < 7; i++) {
     const a = rnd() * TAU, d = 70 + rnd() * 30;
     g.fillStyle = `hsl(${2 + rnd() * 8},80%,${28 + rnd() * 10}%)`;
     g.beginPath(); g.ellipse(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, 5, 7, a, 0, TAU); g.fill();
   }
-  return canvasTex(c);
+  const t = canvasTex(c);
+  t.userData.flowers = layout;
+  return t;
 }
 
 export function leafTexture(seed) {

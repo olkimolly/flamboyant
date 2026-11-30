@@ -1,10 +1,13 @@
 // Daun majemuk 3D untuk tampilan dekat (LOD: hanya daun di sekitar kamera).
 import * as THREE from 'three';
-import { S, TAU, V3, camera, mulberry32, scene, treeGroup } from './core.js';
+import { S, TAU, V3, camera, isMobile, mulberry32, scene, treeGroup } from './core.js';
 import { canvasTex, makeCanvas } from './textures.js';
 import { DRY_GLSL, seasonU, timeU } from './ground.js';
 import { addTreeWind } from './wind.js';
-import { LEAF3D_FAR, LEAF3D_MAX, LEAF3D_NEAR, LEAF3D_RADIUS, addTranslucency, foliageU, leafU } from './foliage.js';
+import {
+  FL_FAR, FL_NEAR, LEAF3D_FAR, LEAF3D_MAX, LEAF3D_NEAR, LEAF3D_RADIUS, addTranslucency, flower3DMat, flowerGeo, flowerMats,
+  foliageU, leafU, swayShader
+} from './foliage.js';
 
 // ---------- Daun 3D (untuk tampilan dekat) ----------
 // Daun flamboyan majemuk menyirip ganda: tangkai utama (rakis) dengan ±9 pasang sirip (pina),
@@ -115,9 +118,86 @@ scene.add(leaf3D);
 export function syncLeaf3D() {
   const on = S.leaf3DLimit > 0 && S.age >= .999;
   if (on === leaf3D.visible && on === leafU.uLeaf3D.value > .5) return;
-  leafU.uLeaf3D.value = on ? 1 : 0;
-  leaf3D.visible = on;
+  leafU.uLeaf3D.value = on ? 1 : 0; leafU.uFlower3D.value = on ? 1 : 0;
+  leaf3D.visible = on; flowerLod.visible = on;
   S.leaf3DDirty = true;
+}
+
+// ---------- Bunga 3D pengganti gugus bunga datar (tampilan dekat) ----------
+// Tiap gambar gugus bunga datar tahu letak & ukuran bunga-bunganya (textures.js). Saat kamera mendekat,
+// gugus datar mengecil dan di tempatnya muncul bunga 3D satu per satu di posisi bunga pada gambar itu,
+// menghadap arah yang sama. Angka acak per gugus sama di kedua sisi, jadi tepat saling menggantikan.
+// Jumlahnya dibatasi (terdekat dulu); gugus di luar batas tetap datar (uFlowerCut).
+export const FLOWER_LOD_MAX = isMobile ? 1500 : 7000;
+const flowerLodMat = new THREE.MeshStandardMaterial({ map: flower3DMat.map, alphaTest: .5, side: THREE.DoubleSide, roughness: .55 });
+flowerLodMat.onBeforeCompile = sh => {
+  sh.vertexShader = 'attribute vec3 aCluster;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    { float rnd = fract(sin(dot(aCluster, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+      float dC = distance(cameraPosition, aCluster);
+      transformed *= 1. - smoothstep(rnd - .08, rnd + .08, smoothstep(${FL_NEAR.toFixed(2)}, ${FL_FAR.toFixed(2)}, dC)); }`);
+  swayShader(sh, .35, .55);
+};
+const flowerLodGeo = flowerGeo.clone();
+flowerLodGeo.setAttribute('aSun', new THREE.InstancedBufferAttribute(new Float32Array(FLOWER_LOD_MAX).fill(1), 1));
+flowerLodGeo.setAttribute('aLife', new THREE.InstancedBufferAttribute(new Float32Array(FLOWER_LOD_MAX * 2), 2));
+flowerLodGeo.setAttribute('aCluster', new THREE.InstancedBufferAttribute(new Float32Array(FLOWER_LOD_MAX * 3), 3));
+export const flowerLod = new THREE.InstancedMesh(flowerLodGeo, flowerLodMat, FLOWER_LOD_MAX);
+flowerLod.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(FLOWER_LOD_MAX * 3).fill(1), 3);
+flowerLod.count = 0;
+flowerLod.frustumCulled = false;
+flowerLod.receiveShadow = true;
+flowerLod.userData.role = 'flower';
+scene.add(flowerLod);
+// matriks lokal tiap bunga di dalam bidang gugus: digeser ke posisinya, menghadap +Z bidang, diputar acak
+const flowerLayouts = new Map();
+function layoutFor(tex) {
+  if (flowerLayouts.has(tex)) return flowerLayouts.get(tex);
+  const rnd = mulberry32(77), X = new THREE.Matrix4(), Y = new THREE.Matrix4(), Z = new THREE.Matrix4();
+  const list = (tex.userData.flowers || []).map(f => {
+    const s = f.r * 1.05;
+    return new THREE.Matrix4().makeTranslation(f.x, f.y, .02 + rnd() * .03)
+      .multiply(Z.makeRotationZ((rnd() - .5) * .5)).multiply(X.makeRotationX(Math.PI / 2 + (rnd() - .5) * .5))
+      .multiply(Y.makeRotationY(f.rot)).multiply(new THREE.Matrix4().makeScale(s, s, s));
+  });
+  flowerLayouts.set(tex, list);
+  return list;
+}
+const _fCand = [], _m = new THREE.Matrix4(), _mm = new THREE.Matrix4();
+function updateNearFlowers(cp) {
+  flowerLod.count = 0;
+  leafU.uFlowerCut.value = 1e4;
+  if (leafU.uFlower3D.value < .5) return;
+  const R2 = (FL_FAR + .6) * (FL_FAR + .6);
+  _fCand.length = 0;
+  for (const o of treeGroup.children) {
+    if (o.userData.role !== 'flower' || !o.count || !flowerMats.includes(o.material)) continue;
+    const a = o.instanceMatrix.array;
+    for (let i = 0; i < o.count; i++) {
+      const dx = a[i * 16 + 12] - cp.x, dy = a[i * 16 + 13] - cp.y, dz = a[i * 16 + 14] - cp.z;
+      const d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 < R2) _fCand.push([d2, o, i]);
+    }
+  }
+  _fCand.sort((p, q) => p[0] - q[0]);
+  const M = flowerLod.instanceMatrix.array, C = flowerLod.instanceColor.array;
+  const SUN = flowerLodGeo.attributes.aSun.array, CL = flowerLodGeo.attributes.aCluster.array;
+  let n = 0;
+  for (const [d2, o, i] of _fCand) {
+    const lay = layoutFor(o.material.map);
+    if (n + lay.length > FLOWER_LOD_MAX) { leafU.uFlowerCut.value = Math.sqrt(d2) - .01; break; } // sisanya tetap datar
+    _m.fromArray(o.instanceMatrix.array, i * 16);
+    const sun = o.geometry.attributes.aSun.array[i];
+    for (const L of lay) {
+      _mm.multiplyMatrices(_m, L).toArray(M, n * 16);
+      C.set(o.instanceColor.array.subarray(i * 3, i * 3 + 3), n * 3);
+      SUN[n] = sun;
+      CL[n * 3] = _m.elements[12]; CL[n * 3 + 1] = _m.elements[13]; CL[n * 3 + 2] = _m.elements[14];
+      n++;
+    }
+  }
+  flowerLod.count = n;
+  flowerLod.instanceMatrix.needsUpdate = true; flowerLod.instanceColor.needsUpdate = true;
+  flowerLodGeo.attributes.aSun.needsUpdate = true; flowerLodGeo.attributes.aCluster.needsUpdate = true;
 }
 
 // Tiap kali kamera bergerak: kumpulkan daun datar (yang sedang tampil) dalam radius LEAF3D_RADIUS,
@@ -129,6 +209,7 @@ export function updateNearLeaves() {
   const cp = camera.position;
   if (!S.leaf3DDirty && cp.distanceToSquared(_lastLeafCam) < .01) return;
   S.leaf3DDirty = false; _lastLeafCam.copy(cp);
+  updateNearFlowers(cp);
   _cand.length = 0;
   if (leafU.uLeaf3D.value < .5) { leaf3D.count = 0; return; } // dimatikan oleh pengaturan kualitas
   const R2 = LEAF3D_RADIUS * LEAF3D_RADIUS;

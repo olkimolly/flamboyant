@@ -4,7 +4,7 @@ import { $, S, camera, canvas, controls, isMobile, setOn, showToast, timeIn, tim
 import { WEATHER, setTime, timeLabel } from './sky.js';
 import { ground } from './ground.js';
 import { windU } from './wind.js';
-import { leaf3D } from './leaves3d.js';
+import { flowerLod, leaf3D } from './leaves3d.js';
 import { fallMesh } from './petals.js';
 import { applySeason, buildTree, grown, setSeasonUI } from './tree.js';
 import { birds, butterflies } from './creatures.js';
@@ -186,8 +186,8 @@ export function pickAt(x, y) {
   if (S.touring) return;
   _ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
   raycaster.setFromCamera(_ndc, camera);
-  for (const o of [leaf3D, butterflies, birds]) o.boundingSphere = null; // objek bergerak: batasnya dihitung ulang
-  const objs = [...treeGroup.children, ...seedMeshes, leaf3D, butterflies, birds]
+  for (const o of [leaf3D, flowerLod, butterflies, birds]) o.boundingSphere = null; // objek bergerak: batasnya dihitung ulang
+  const objs = [...treeGroup.children, ...seedMeshes, leaf3D, flowerLod, butterflies, birds]
     .filter(o => o.visible && o.userData.role && (!o.isInstancedMesh || o.count > 0));
   // bagian pohon yang belum tumbuh (pohon muda) tidak tampil, jadi juga tidak bisa diklik
   const hit = raycaster.intersectObjects(objs, false).find(h => {
