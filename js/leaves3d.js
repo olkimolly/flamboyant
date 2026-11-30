@@ -90,12 +90,12 @@ leaf3DMat.onBeforeCompile = sh => {
         float amp = (.6 + .4 * sin(uTime*.4 + ip.x*.05)) * (.4 + 1.3 * uWindStr);
         transformed.x += sin(uTime*(1.7 + uWindStr) + ph) * .06 * amp;
         transformed.z += cos(uTime*(1.3 + uWindStr) + ph*1.3) * .05 * amp;
-        vRnd = fract(sin(dot(ip, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }`);
+        vRnd = fract(sin(dot(ip, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        // kebalikan daun datar di posisi yang sama: angka acak & jarak sama, jadi tepat saling menggantikan
+        float dC = distance(cameraPosition, (modelMatrix * vec4(ip, 1.)).xyz);
+        transformed *= 1. - smoothstep(vRnd - .08, vRnd + .08, smoothstep(${LEAF3D_NEAR.toFixed(2)}, ${LEAF3D_FAR.toFixed(2)}, dC)); }`);
   sh.fragmentShader = 'uniform float uDry; varying float vRnd;\n' + DRY_GLSL + sh.fragmentShader
-    .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = dryColor(diffuseColor.rgb, uDry * (.35 + .65 * vRnd));')
-    .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
-      { float h = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-        if (h <= smoothstep(${LEAF3D_NEAR.toFixed(2)}, ${LEAF3D_FAR.toFixed(2)}, length(vViewPosition))) discard; }`);
+    .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = dryColor(diffuseColor.rgb, uDry * (.35 + .65 * vRnd));');
   addTranslucency(sh, .32);
   addTreeWind(sh, 'instance', false);
 };

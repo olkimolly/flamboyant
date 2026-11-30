@@ -80,35 +80,38 @@ export function foliageMaterial(tex, fadeNear) {
     sh.uniforms.uTime = timeU;
     sh.uniforms.uCenter = foliageU.uCenter;
     sh.uniforms.uAxes = foliageU.uAxes;
-    sh.vertexShader = 'uniform float uTime; uniform vec3 uCenter; uniform vec3 uAxes; varying vec3 vRealN;\n' + sh.vertexShader
+    sh.uniforms.uLeaf3D = leafU.uLeaf3D;
+    sh.vertexShader = 'uniform float uTime; uniform vec3 uCenter; uniform vec3 uAxes; uniform float uLeaf3D;\n' + sh.vertexShader
       // normal "kubah" agar tajuk tampak menyatu dan bervolume
       .replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
-        vRealN = transformedNormal;
         { vec3 ip = instanceMatrix[3].xyz;
           vec3 fn = normalize((ip - uCenter) / (uAxes * uAxes));
           fn += .3 * vec3(sin(ip.x*12.3 + ip.z), cos(ip.z*9.1), sin(ip.y*7.7 + ip.x));
           transformedNormal = normalize(normalMatrix * normalize(fn)); }`)
-      // kibasan daun (makin kencang anginnya makin besar); lenturan cabang ditambahkan oleh addTreeWind
+      // Memudar per gugus (bukan per piksel, supaya tidak berbintik): tiap bidang mengecil utuh bila
+      //  - terlihat dari samping (tampak seperti garis pipih),
+      //  - bunga datar: kamera sangat dekat (digantikan bunga 3D), tiap gugus pada jarak acaknya sendiri,
+      //  - daun datar: bergantian dengan daun 3D di LEAF3D_NEAR–FAR (angka acak sama dengan daun 3D).
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+        { vec3 ipW = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xyz;
+          vec3 nW = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * vec3(0., 0., 1.));
+          vec3 toC = cameraPosition - ipW; float dC = length(toC);
+          float vis = smoothstep(.06, .28, abs(dot(nW, toC / max(dC, 1e-4))));
+          float rnd = fract(sin(dot(instanceMatrix[3].xyz, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+          #ifdef FADE_NEAR
+            vis *= smoothstep(rnd * .75, rnd * .75 + .25, smoothstep(.9, 2.6, dC));
+          #endif
+          #ifdef LEAF_NEAR
+            vis *= mix(1., smoothstep(rnd - .08, rnd + .08, smoothstep(LEAF3D_NEAR, LEAF3D_FAR, dC)), uLeaf3D);
+          #endif
+          transformed *= vis; }
+        // kibasan daun (makin kencang anginnya makin besar); lenturan cabang ditambahkan oleh addTreeWind
         { vec3 ip = instanceMatrix[3].xyz; float ph = ip.x*.35 + ip.z*.27 + ip.y*.5;
           float amp = (.6 + .4 * sin(uTime*.4 + ip.x*.05)) * (.4 + 1.3 * uWindStr);
           transformed.x += sin(uTime*(1.7 + uWindStr) + ph) * .06 * amp;
           transformed.z += cos(uTime*(1.3 + uWindStr) + ph*1.3) * .05 * amp; }`);
-    sh.uniforms.uLeaf3D = leafU.uLeaf3D;
-    sh.fragmentShader = 'varying vec3 vRealN; uniform float uLeaf3D;\n' + sh.fragmentShader
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(vNormal);')
-      // bidang yang terlihat dari samping (tampak seperti garis pipih) dibuang secara halus
-      .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
-        { float facing = abs(dot(normalize(vRealN), normalize(vViewPosition)));
-          float keep = smoothstep(.1, .35, facing);
-          #ifdef FADE_NEAR
-            keep *= smoothstep(2.5, 6.0, length(vViewPosition));
-          #endif
-          #ifdef LEAF_NEAR
-            keep *= mix(1., smoothstep(LEAF3D_NEAR, LEAF3D_FAR, length(vViewPosition)), uLeaf3D); // digantikan daun 3D
-          #endif
-          float h = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-          if (h > keep) discard; }`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(vNormal);');
     if (!fadeNear) { // hanya daun (bukan bunga) yang menguning saat kemarau, tiap daun berbeda kadarnya
       sh.uniforms.uDry = seasonU.uDry;
       sh.vertexShader = 'varying float vRnd;\n' + sh.vertexShader.replace('#include <begin_vertex>',
