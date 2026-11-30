@@ -1,0 +1,15 @@
+# pengaturan lokal editor / Claude Code
+.claude/
+.vscode/
+.idea/
+
+# file sistem operasi
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# paket & cadangan
+node_modules/
+*.tgz
+*.bak
+*.backup.*
