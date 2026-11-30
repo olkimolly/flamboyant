@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { TAU, growU, isMobile, scene } from './core.js';
 import { lawn } from './textures.js';
-import { DRY_GLSL, macro, seasonU, timeU } from './ground.js';
+import { DRY_GLSL, WORN_GLSL, macro, seasonU, timeU, wornU } from './ground.js';
 
 // ---------- Angin ----------
 // Satu fungsi lenturan untuk seluruh pohon, dihitung dari posisi dunia: makin jauh dari batang
@@ -123,8 +123,10 @@ export function makeGrass(count, radius) {
   mat.onBeforeCompile = sh => {
     sh.uniforms.uTime = timeU;
     sh.uniforms.uWindStr = windU.uWindStr;
-    sh.vertexShader = 'uniform float uTime; uniform float uWindStr;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.uniforms.uWorn = wornU.uWorn; sh.uniforms.uWornDir = wornU.uWornDir;
+    sh.vertexShader = 'uniform float uTime; uniform float uWindStr;\n' + WORN_GLSL + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       { vec3 ip = instanceMatrix[3].xyz; float h = position.y;
+        transformed *= 1. - wornAt(ip.xz, 0.) * .97;                 // terinjak di bawah ayunan
         // gelombang hembusan merambat di atas rumput; makin kencang angin makin rebah
         float gust = (.6 + .4 * sin(uTime * .35 + ip.x * .08 - uTime * uWindStr * .8)) * (.3 + 1.6 * uWindStr);
         float s = (sin(uTime*(1.8 + uWindStr * 2.) + ip.x*.7 + ip.z*.5) + .4*sin(uTime*3.1 + ip.z*1.9)) * gust;

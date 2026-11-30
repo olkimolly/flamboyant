@@ -7,7 +7,7 @@ import { windU } from './wind.js';
 import { hangSpots, treeBuild } from './tree.js';
 import { treeSwayJS } from './creatures.js';
 import { audio } from './audio.js';
-import { bench } from './ground.js';
+import { bench, wornU } from './ground.js';
 import { lamp } from './ambience.js';
 import { saveState } from './ui.js';
 
@@ -132,22 +132,6 @@ tire.add(tireWrap);
 for (const m of [tire, rope, coil, tireWrap]) { m.castShadow = true; m.receiveShadow = true; m.userData.role = 'swing'; }
 scene.add(tire, rope, coil);
 pickables.push(tire, rope, coil);
-// tanah gundul bekas kaki di bawah ayunan (memanjang searah ayunan)
-function wornTexture() {
-  const N = 256, [c, g] = makeCanvas(N, N);
-  for (let i = 0; i < 500; i++) {
-    const a = Math.random() * Math.PI * 2, d = Math.pow(Math.random(), .9) * 100, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d * .6;
-    const r = 8 + Math.random() * 22, l = 24 + Math.random() * 12, fall = Math.pow(1 - d / 100, 1.2);
-    const gr = g.createRadialGradient(x, y, 0, x, y, r);
-    gr.addColorStop(0, `hsla(${24 + Math.random() * 10},${24 + Math.random() * 12}%,${l}%,${.35 * fall})`); gr.addColorStop(1, 'hsla(28,25%,30%,0)');
-    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-  return canvasTex(c);
-}
-const patch = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshStandardMaterial({
-  map: wornTexture(), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-patch.rotation.x = -Math.PI / 2; patch.position.y = .012; patch.receiveShadow = true;
-scene.add(patch);
 
 // pilih dahan
 function choose() {
@@ -202,7 +186,8 @@ const _top = new V3(), _q = new THREE.Quaternion(), _Y = new V3(0, -1, 0), _f = 
 export function updateSwing(dt, t) {
   if (swing.build !== treeBuild.n) choose();
   const vis = swingVisible();
-  for (const m of [tire, rope, coil, patch]) m.visible = vis;
+  for (const m of [tire, rope, coil]) m.visible = vis;
+  wornU.uWorn.value.w = vis ? 1 : 0;
   if (!vis) { swing.riding = false; return; }
   const sc = S.treeScale;
   treeSwayJS(swing.pivot0, t, swing.pivot).multiplyScalar(sc);
@@ -238,8 +223,9 @@ export function updateSwing(dt, t) {
   _r.crossVectors(swing.up, _f).normalize(); _f.crossVectors(_r, swing.up).normalize();
   _m.makeBasis(_r, swing.up, _f); tire.quaternion.setFromRotationMatrix(_m);
   tire.position.copy(swing.tire);
-  patch.position.set(swing.pivot0.x * sc, .012, swing.pivot0.z * sc);
-  patch.rotation.z = Math.atan2(-swing.dir.z, swing.dir.x); // sumbu panjang bercak searah ayunan
+  // tanah gundul bekas kaki di bawah ayunan (digambar shader tanah & rumput), memanjang searah ayunan
+  wornU.uWorn.value.x = swing.pivot0.x * sc; wornU.uWorn.value.y = swing.pivot0.z * sc;
+  wornU.uWornDir.value.set(swing.dir.x, swing.dir.z);
 }
 // mata penumpang: duduk di ban, sedikit ke arah tali
 export const riderEye = (out, child) => out.copy(swing.tire).addScaledVector(swing.up, child ? .62 : .88);

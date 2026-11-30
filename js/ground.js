@@ -187,6 +187,19 @@ export const soil = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.Me
 // (tekstur lembut yang bisa diulang, 1 ubin = 7 m) diambang menurut kebasahan: makin basah, genangan makin
 // luas; saat mengering genangan menyusut perlahan. Selama hujan, tetesan membuat riak melingkar.
 export const wetU = { uWet: { value: 0 }, uRain: { value: 0 } };
+// Tanah gundul bekas kaki di bawah ayunan (diatur swing.js): elips searah ayunan, dihitung langsung di shader
+// tanah (dan rumput 3D di dalamnya direbahkan), jadi detailnya sama halusnya dengan tanah di bawah pohon.
+// uWorn = (pusat x, pusat z, 0, aktif 0/1), uWornDir = arah ayunan di bidang tanah.
+export const wornU = { uWorn: { value: new THREE.Vector4(0, 0, 0, 0) }, uWornDir: { value: new THREE.Vector2(1, 0) } };
+export const WORN_GLSL = `
+uniform vec4 uWorn; uniform vec2 uWornDir;
+float wornAt(vec2 p, float wobble) {
+  if (uWorn.w < .5) return 0.;
+  vec2 d = p - uWorn.xy;
+  float e = length(vec2(dot(d, uWornDir) / 1.25, dot(d, vec2(-uWornDir.y, uWornDir.x)) / .72));
+  return 1. - smoothstep(.55, 1., e + wobble);
+}
+`;
 export const PUDDLE_TILE = 7;
 export const puddleMap = (() => {
   const N = 256, [c, g] = makeCanvas(N, N);
@@ -209,10 +222,12 @@ soil.material.onBeforeCompile = sh => {
   sh.uniforms.uMacro = { value: macro.tex };
   sh.uniforms.uPuddle = { value: puddleMap };
   sh.uniforms.uWet = wetU.uWet; sh.uniforms.uRain = wetU.uRain; sh.uniforms.uTime = timeU;
+  sh.uniforms.uWorn = wornU.uWorn; sh.uniforms.uWornDir = wornU.uWornDir;
   sh.vertexShader = 'varying vec3 vSoilWP;\n' + sh.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\n vSoilWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
   sh.fragmentShader = `uniform sampler2D uSoilDetail; uniform sampler2D uMacro; uniform sampler2D uPuddle;
     uniform float uWet; uniform float uRain; uniform float uTime; varying vec3 vSoilWP;
+    ${WORN_GLSL}
     // riak tetesan hujan: tiap sel (±17 cm) satu tetes yang cincinnya melebar lalu memudar
     vec2 rainRipples(vec2 p, float t) {
       vec2 acc = vec2(0.);
@@ -229,10 +244,15 @@ soil.material.onBeforeCompile = sh => {
     }
 ` + sh.fragmentShader.replace('#include <map_fragment>',
     `#include <map_fragment>
+     // bekas kaki di bawah ayunan: tanah padat sedikit lebih gelap, tepinya tak beraturan
+     float worn = wornAt(vSoilWP.xz, (texture2D(uMacro, vSoilWP.xz * 1.3).b - .5) * .35);
+     const vec3 WORN_SOIL = vec3(.13, .09, .058);
+     diffuseColor = mix(diffuseColor, vec4(WORN_SOIL * mix(.85, 1.1, texture2D(uMacro, vSoilWP.xz * 3.1).r), 1.), worn * .9);
      float soilCover = diffuseColor.a, puddleK = 0.;
      { float nearK = 1. - smoothstep(.6, 3.2, distance(cameraPosition, vSoilWP));
        if (nearK > 0.) {
          vec4 low = texture2D(map, vMapUv, 5.);
+         low = mix(low, vec4(WORN_SOIL, 1.), worn * .9);
          vec3 d1 = texture2D(uSoilDetail, vSoilWP.xz / ${SOIL_DETAIL_TILE.toFixed(2)}).rgb;
          vec3 d2 = texture2D(uSoilDetail, vSoilWP.xz / ${(SOIL_DETAIL_TILE * 1.37).toFixed(3)} + vec2(.31, .77)).rgb;
          float pick = smoothstep(.42, .58, texture2D(uMacro, vSoilWP.xz * .9).g);
