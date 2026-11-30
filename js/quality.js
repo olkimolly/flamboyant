@@ -1,5 +1,6 @@
 // Pengaturan kualitas grafis & pemantau FPS (mode otomatis).
 import { $, S, isMobile, renderer, setOn } from './core.js';
+import { onLang, t } from './i18n.js';
 import { sun } from './sky.js';
 import { grass } from './wind.js';
 import { LEAF3D_MAX } from './foliage.js';
@@ -10,9 +11,9 @@ import { post } from './post.js';
 // pr = batas kerapatan piksel, shadow = resolusi peta bayangan, msaa = anti-aliasing efek kamera,
 // grass = porsi helai rumput yang digambar, leaf3D = batas daun 3D di dekat kamera (0 = mati).
 export const QUALITY = {
-  low:  { label: 'Rendah', pr: 1,   shadow: 1024, post: false, ao: false, dof: false, bloom: false, msaa: 0, grass: .3,  leaf3D: 0 },
-  med:  { label: 'Sedang', pr: 1.5, shadow: 2048, post: true,  ao: false, dof: true,  bloom: true,  msaa: 2, grass: .65, leaf3D: 1200 },
-  high: { label: 'Tinggi', pr: 2,   shadow: 4096, post: true,  ao: true,  dof: true,  bloom: true,  msaa: 4, grass: 1,   leaf3D: 2500 },
+  low:  { label: 'q.low', pr: 1,   shadow: 1024, post: false, ao: false, dof: false, bloom: false, msaa: 0, grass: .3,  leaf3D: 0 },
+  med:  { label: 'q.med', pr: 1.5, shadow: 2048, post: true,  ao: false, dof: true,  bloom: true,  msaa: 2, grass: .65, leaf3D: 1200 },
+  high: { label: 'q.high', pr: 2,   shadow: 4096, post: true,  ao: true,  dof: true,  bloom: true,  msaa: 4, grass: 1,   leaf3D: 2500 },
 };
 export const LEVELS = ['low', 'med', 'high'];
 grass.userData.total = grass.count;
@@ -54,5 +55,6 @@ export function trackFps(dt) {
 }
 export function updateQualityLabel() {
   const opt = $('quality').querySelector('option[value="auto"]');
-  opt.textContent = 'Otomatis (' + QUALITY[S.qualityLevel].label + ')';
+  opt.textContent = t('q.autoOf', { q: t(QUALITY[S.qualityLevel].label) });
 }
+onLang(updateQualityLabel);

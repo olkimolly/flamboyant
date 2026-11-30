@@ -1,35 +1,36 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pohon Flamboyan 3D</title>
-<meta name="description" content="Pohon flamboyan (Delonix regia) 3D interaktif: putar 360°, atur waktu, musim dan cuaca, saksikan pertumbuhannya dari biji hingga berbunga, plus tur sinematik dan info edukasi.">
+<title>Flamboyant Tree 3D</title>
+<meta name="description" content="An interactive 3D flamboyant tree (Delonix regia): rotate 360°, change the time, season and weather, watch it grow from seed to full bloom, walk beneath it, plus a cinematic tour and nature facts. Available in English and Indonesian.">
 <meta name="theme-color" content="#1a1512">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://olkimolly.github.io/flamboyant/">
-<!-- Pratinjau tautan (WhatsApp, Telegram, Facebook, X, LinkedIn, Discord, dll.) -->
+<!-- Link previews (WhatsApp, Telegram, Facebook, X, LinkedIn, Discord, …) -->
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Pohon Flamboyan 3D">
-<meta property="og:locale" content="id_ID">
-<meta property="og:title" content="Pohon Flamboyan 3D — model interaktif">
-<meta property="og:description" content="Putar 360°, atur waktu dan musim, lihat hujan, dan saksikan flamboyan tumbuh dari biji hingga berbunga.">
+<meta property="og:site_name" content="Flamboyant Tree 3D">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:title" content="Flamboyant Tree 3D — interactive model">
+<meta property="og:description" content="Rotate 360°, change the time and seasons, watch the rain, and see a flamboyant tree grow from seed to full bloom.">
 <meta property="og:url" content="https://olkimolly.github.io/flamboyant/">
 <meta property="og:image" content="https://olkimolly.github.io/flamboyant/og-image.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Pohon flamboyan berbunga merah lebat di padang rumput saat senja, dengan bangku taman di bawahnya">
+<meta property="og:image:alt" content="A flamboyant tree in full red bloom on a meadow at dusk, with a park bench beneath it">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Pohon Flamboyan 3D — model interaktif">
-<meta name="twitter:description" content="Putar 360°, atur waktu dan musim, lihat hujan, dan saksikan flamboyan tumbuh dari biji hingga berbunga.">
+<meta name="twitter:title" content="Flamboyant Tree 3D — interactive model">
+<meta name="twitter:description" content="Rotate 360°, change the time and seasons, watch the rain, and see a flamboyant tree grow from seed to full bloom.">
 <meta name="twitter:image" content="https://olkimolly.github.io/flamboyant/og-image.jpg">
-<meta name="twitter:image:alt" content="Pohon flamboyan berbunga merah lebat di padang rumput saat senja, dengan bangku taman di bawahnya">
+<meta name="twitter:image:alt" content="A flamboyant tree in full red bloom on a meadow at dusk, with a park bench beneath it">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
-<!-- three.js r160 disimpan lokal di vendor/three (tidak perlu internet) -->
+<!-- three.js r160 is stored locally in vendor/three (no internet needed) -->
 <script type="importmap">
 { "imports": {
   "three": "./vendor/three/build/three.module.min.js",
@@ -38,246 +39,367 @@
 </script>
 </head>
 <body>
-<div id="loader">Menumbuhkan pohon…</div>
+<!-- Teks bawaan halaman ini berbahasa Inggris; terjemahan bahasa Indonesia ada di js/i18n.js
+     (atribut data-i18n / data-i18n-html / data-i18n-attr). Isi panel info ditulis dua kali: data-lang="en" & "id". -->
+<div id="loader" data-i18n="loader">Growing the tree…</div>
 <canvas id="c"></canvas>
 
 <div class="brand">
-  <h1>Flamboyan</h1>
-  <p><em>Delonix regia</em> · model 3D interaktif</p>
+  <h1 data-i18n="brand.title">Flamboyant</h1>
+  <p data-i18n-html="brand.sub"><em>Delonix regia</em> · interactive 3D model</p>
+  <div class="lang-switch" role="group" aria-label="Language / Bahasa">
+    <button data-setlang="en" aria-pressed="true">EN</button><button data-setlang="id" aria-pressed="false">ID</button>
+  </div>
 </div>
-<div id="hint">Seret untuk memutar 360° · scroll / cubit untuk zoom · klik bagian pohon untuk info</div>
+<div id="hint" data-i18n="hint">Drag to rotate 360° · scroll / pinch to zoom · click the tree for info</div>
 <div id="flash" aria-hidden="true"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <!-- Bar utama: hanya kontrol yang paling sering dipakai -->
-<div class="bar" role="toolbar" aria-label="Kontrol utama">
-  <button id="btnRotate" class="on" aria-pressed="true" title="Putar otomatis">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg><span class="lbl">Putar</span>
+<div class="bar" role="toolbar" aria-label="Main controls" data-i18n-attr="aria-label:bar.aria">
+  <button id="btnRotate" class="on" aria-pressed="true" title="Auto-rotate" data-i18n-attr="title:rotate.title">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg><span class="lbl" data-i18n="rotate.lbl">Rotate</span>
   </button>
   <span class="sep"></span>
-  <button id="btnPlay" aria-pressed="false" aria-label="Jalankan time-lapse" title="Time-lapse: waktu berjalan sendiri">
+  <button id="btnPlay" aria-pressed="false" aria-label="Start time-lapse" title="Time-lapse: time runs by itself" data-i18n-attr="title:play.title">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-play" d="M8 5l11 7-11 7z"/><path class="ic-pause" d="M8 5v14M16 5v14"/></svg>
   </button>
-  <label class="speed time"><span class="lbl">Waktu</span> <input id="time" type="range" min="0" max="24" step="0.05" value="17.3" aria-label="Jam"><output id="timeOut">17:18</output></label>
+  <label class="speed time"><span class="lbl" data-i18n="time.lbl">Time</span> <input id="time" type="range" min="0" max="24" step="0.05" value="17.3" aria-label="Hour" data-i18n-attr="aria-label:time.aria"><output id="timeOut">17:18</output></label>
   <span class="sep"></span>
-  <div class="seg" role="group" aria-label="Musim">
-    <button data-season="bloom" class="on" aria-pressed="true">Berbunga</button>
-    <button data-season="leafy" aria-pressed="false">Berdaun</button>
-    <button data-season="dry" aria-pressed="false">Meranggas</button>
+  <div class="seg" role="group" aria-label="Season" data-i18n-attr="aria-label:season.aria">
+    <button data-season="bloom" class="on" aria-pressed="true" data-i18n="season.bloom">Bloom</button>
+    <button data-season="leafy" aria-pressed="false" data-i18n="season.leafy">Green</button>
+    <button data-season="dry" aria-pressed="false" data-i18n="season.dry">Leaf-fall</button>
   </div>
   <span class="sep"></span>
-  <button id="btnTour" title="Tur sinematik: kamera berjalan sendiri (Esc untuk keluar)" aria-label="Tur sinematik">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg><span class="lbl">Tur</span><span class="lbl-s" aria-hidden="true">Tur</span>
+  <button id="btnTour" title="Cinematic tour: the camera moves by itself (Esc to exit)" aria-label="Cinematic tour" data-i18n-attr="title:tour.title;aria-label:tour.aria">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg><span class="lbl" data-i18n="tour.lbl">Tour</span><span class="lbl-s" aria-hidden="true" data-i18n="tour.short">Tour</span>
   </button>
-  <button id="btnWalk" title="Jalan-jalan di bawah pohon (sudut pandang orang pertama)" aria-label="Jalan-jalan">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="M11 21l2-6-2-3 1-4 3 3 3 1"/><path d="M12 8L8 10l-1 4"/><path d="M13 15l3 6"/></svg><span class="lbl">Jalan</span><span class="lbl-s" aria-hidden="true">Jalan</span>
+  <button id="btnWalk" title="Walk under the tree (first-person view)" aria-label="Walk" data-i18n-attr="title:walk.title;aria-label:walk.aria">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="M11 21l2-6-2-3 1-4 3 3 3 1"/><path d="M12 8L8 10l-1 4"/><path d="M13 15l3 6"/></svg><span class="lbl" data-i18n="walk.lbl">Walk</span><span class="lbl-s" aria-hidden="true" data-i18n="walk.short">Walk</span>
   </button>
-  <button id="btnFx" class="on" aria-pressed="true" title="Efek kamera: bayangan halus, latar kabur saat melihat dari dekat, pendar cahaya" aria-label="Efek kamera">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8z"/><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg><span class="lbl">Efek kamera</span><span class="lbl-s" aria-hidden="true">Efek</span>
+  <button id="btnFx" class="on" aria-pressed="true" title="Camera effects: soft shadows, background blur up close, light glow" aria-label="Camera effects" data-i18n-attr="title:fx.title;aria-label:fx.aria">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8z"/><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg><span class="lbl" data-i18n="fx.lbl">Camera effects</span><span class="lbl-s" aria-hidden="true" data-i18n="fx.short">Effects</span>
   </button>
-  <button id="btnSound" aria-pressed="false" title="Suara alam: angin, kicau burung, jangkrik" aria-label="Suara alam">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg><span class="lbl">Suara</span><span class="lbl-s" aria-hidden="true">Suara</span>
+  <button id="btnSound" aria-pressed="false" title="Nature sounds: wind, birdsong, crickets" aria-label="Nature sounds" data-i18n-attr="title:sound.title;aria-label:sound.aria">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg><span class="lbl" data-i18n="sound.lbl">Sound</span><span class="lbl-s" aria-hidden="true" data-i18n="sound.short">Sound</span>
   </button>
-  <button id="btnShot" title="Simpan tampilan saat ini sebagai gambar PNG (tombol P)" aria-label="Ambil gambar">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="lbl">Ambil gambar</span><span class="lbl-s" aria-hidden="true">Foto</span>
+  <button id="btnShot" title="Save the current view as a PNG image (P key)" aria-label="Take a picture" data-i18n-attr="title:shot.title;aria-label:shot.aria">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="lbl" data-i18n="shot.lbl">Screenshot</span><span class="lbl-s" aria-hidden="true" data-i18n="shot.short">Photo</span>
   </button>
-  <button id="btnSettings" aria-expanded="false" aria-controls="panel" aria-label="Pengaturan">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span class="lbl">Pengaturan</span><span class="lbl-s" aria-hidden="true">Atur</span>
+  <button id="btnSettings" aria-expanded="false" aria-controls="panel" aria-label="Settings" data-i18n-attr="aria-label:settings.aria">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span class="lbl" data-i18n="settings.lbl">Settings</span><span class="lbl-s" aria-hidden="true" data-i18n="settings.short">Settings</span>
   </button>
 </div>
 
 <!-- Panel info edukasi -->
-<aside id="info" class="info" aria-label="Tentang pohon flamboyan" hidden>
+<aside id="info" class="info" aria-label="About the flamboyant tree" data-i18n-attr="aria-label:info.aria" hidden>
   <div class="panel-head" style="display:flex;align-items:center;justify-content:space-between">
-    <h2>Flamboyan <em>Delonix regia</em></h2>
-    <button id="btnInfoClose" class="x" aria-label="Tutup info">×</button>
+    <h2 data-i18n-html="info.h2">Flamboyant <em>Delonix regia</em></h2>
+    <button id="btnInfoClose" class="x" aria-label="Close info" data-i18n-attr="aria-label:info.close">×</button>
   </div>
-  <nav class="toc" aria-label="Isi">
-    <a href="#i-kenal">Kenalan</a><a href="#i-batang">Batang</a><a href="#i-daun">Daun</a><a href="#i-bunga">Bunga</a>
-    <a href="#i-polong">Polong</a><a href="#i-musim">Musim</a><a href="#i-satwa">Satwa</a><a href="#i-tumbuh">Tumbuh</a><a href="#i-tanam">Menanam</a><a href="#i-kenangan">Kenangan</a>
+  <nav class="toc" aria-label="Contents" data-i18n-attr="aria-label:toc.aria">
+    <a href="#i-kenal" data-i18n="toc.kenal">Intro</a><a href="#i-batang" data-i18n="toc.batang">Trunk</a><a href="#i-daun" data-i18n="toc.daun">Leaves</a><a href="#i-bunga" data-i18n="toc.bunga">Flowers</a>
+    <a href="#i-polong" data-i18n="toc.polong">Pods</a><a href="#i-musim" data-i18n="toc.musim">Seasons</a><a href="#i-satwa" data-i18n="toc.satwa">Wildlife</a><a href="#i-tumbuh" data-i18n="toc.tumbuh">Growth</a><a href="#i-tanam" data-i18n="toc.tanam">Planting</a><a href="#i-kenangan" data-i18n="toc.kenangan">Memory</a>
   </nav>
-  <p class="tip">Klik bagian pohon — bunga, daun, polong, batang, kupu-kupu, atau burung — untuk penjelasan singkat.</p>
+  <p class="tip" data-i18n="info.tip">Click a part of the tree — flowers, leaves, pods, trunk, butterflies or birds — for a short explanation.</p>
 
   <section id="i-kenal">
-    <h3>Kenalan dengan flamboyan</h3>
-    <p>Flamboyan adalah pohon peneduh dari suku polong-polongan (Fabaceae) yang berasal dari hutan kering gugur daun di
-      Madagaskar. Kini ia ditanam di hampir seluruh daerah tropis, termasuk Indonesia, karena tajuknya yang lebar dan bunganya
-      yang merah menyala.</p>
-    <dl class="facts">
-      <dt>Nama ilmiah</dt><dd><em>Delonix regia</em></dd>
-      <dt>Suku</dt><dd>Fabaceae (polong-polongan)</dd>
-      <dt>Asal</dt><dd>Madagaskar</dd>
-      <dt>Nama lain</dt><dd>royal poinciana, flame tree (Inggris), gulmohar (India), semarak api (Malaysia)</dd>
-    </dl>
-    <p class="note">Di habitat aslinya populasi liarnya kini terbatas dan terancam penebangan untuk arang. Penilaian IUCN terbaru
-      mencatatnya “Risiko Rendah”; penilaian lama (2010) sempat menggolongkannya “Rentan”.</p>
+    <div data-lang="en">
+      <h3>Meet the flamboyant</h3>
+      <p>The flamboyant is a shade tree of the legume family (Fabaceae), native to the dry deciduous forests of Madagascar.
+        Today it is planted throughout the tropics, including Indonesia, for its wide crown and fiery red flowers.</p>
+      <dl class="facts">
+        <dt>Scientific name</dt><dd><em>Delonix regia</em></dd>
+        <dt>Family</dt><dd>Fabaceae (legumes)</dd>
+        <dt>Origin</dt><dd>Madagascar</dd>
+        <dt>Other names</dt><dd>royal poinciana, flame tree, gulmohar (India), flamboyan (Indonesia), semarak api (Malaysia)</dd>
+      </dl>
+      <p class="note">In its native habitat the wild population is now limited and threatened by logging for charcoal. The latest
+        IUCN assessment lists it as “Least Concern”; an older assessment (2010) had classed it as “Vulnerable”.</p>
+    </div>
+    <div data-lang="id">
+      <h3>Kenalan dengan flamboyan</h3>
+      <p>Flamboyan adalah pohon peneduh dari suku polong-polongan (Fabaceae) yang berasal dari hutan kering gugur daun di
+        Madagaskar. Kini ia ditanam di hampir seluruh daerah tropis, termasuk Indonesia, karena tajuknya yang lebar dan bunganya
+        yang merah menyala.</p>
+      <dl class="facts">
+        <dt>Nama ilmiah</dt><dd><em>Delonix regia</em></dd>
+        <dt>Suku</dt><dd>Fabaceae (polong-polongan)</dd>
+        <dt>Asal</dt><dd>Madagaskar</dd>
+        <dt>Nama lain</dt><dd>royal poinciana, flame tree (Inggris), gulmohar (India), semarak api (Malaysia)</dd>
+      </dl>
+      <p class="note">Di habitat aslinya populasi liarnya kini terbatas dan terancam penebangan untuk arang. Penilaian IUCN terbaru
+        mencatatnya “Risiko Rendah”; penilaian lama (2010) sempat menggolongkannya “Rentan”.</p>
+    </div>
   </section>
 
   <section id="i-batang">
-    <h3>Batang &amp; tajuk</h3>
-    <p>Tingginya umumnya sekitar 10 m (tercatat 9–20 m). Tajuknya berbentuk payung dan sering lebih lebar daripada tinggi
-      pohonnya — itulah yang membuatnya jadi peneduh favorit di taman dan tepi jalan.</p>
-    <p>Kulit batangnya relatif halus, abu-abu kecokelatan. Pangkal batang melebar dengan akar banir yang menonjol di permukaan tanah.</p>
-    <p class="note">Karena akarnya dangkal dan menyebar, flamboyan sebaiknya tidak ditanam terlalu dekat dengan bangunan, paving,
-      atau saluran air. Dahannya juga agak mudah patah saat angin kencang.</p>
+    <div data-lang="en">
+      <h3>Trunk &amp; crown</h3>
+      <p>It usually grows to about 10 m (recorded at 9–20 m). Its crown is umbrella-shaped and often wider than the tree is
+        tall — which is what makes it a favourite shade tree for parks and roadsides.</p>
+      <p>The bark is fairly smooth and grey-brown. The base of the trunk flares out, with buttress roots showing at the surface.</p>
+      <p class="note">Because its roots are shallow and spreading, it is best not planted too close to buildings, paving or drains.
+        Its branches can also break fairly easily in strong winds.</p>
+    </div>
+    <div data-lang="id">
+      <h3>Batang &amp; tajuk</h3>
+      <p>Tingginya umumnya sekitar 10 m (tercatat 9–20 m). Tajuknya berbentuk payung dan sering lebih lebar daripada tinggi
+        pohonnya — itulah yang membuatnya jadi peneduh favorit di taman dan tepi jalan.</p>
+      <p>Kulit batangnya relatif halus, abu-abu kecokelatan. Pangkal batang melebar dengan akar banir yang menonjol di permukaan tanah.</p>
+      <p class="note">Karena akarnya dangkal dan menyebar, flamboyan sebaiknya tidak ditanam terlalu dekat dengan bangunan, paving,
+        atau saluran air. Dahannya juga agak mudah patah saat angin kencang.</p>
+    </div>
   </section>
 
   <section id="i-daun">
-    <h3>Daun</h3>
-    <p>Daunnya majemuk menyirip ganda, panjangnya 30–50 cm: satu tangkai utama dengan 20–40 pasang sirip, dan setiap sirip
-      berisi 10–20 pasang anak daun yang kecil. Karena susunan inilah tajuk flamboyan tampak lembut seperti bulu atau paku-pakuan,
-      dan cahaya matahari tembus berbintik-bintik ke bawahnya.</p>
+    <div data-lang="en">
+      <h3>Leaves</h3>
+      <p>The leaves are bipinnate (twice compound) and 30–50 cm long: one main stalk with 20–40 pairs of pinnae, each carrying
+        10–20 pairs of tiny leaflets. That is why the crown looks soft and feathery, like a fern, and sunlight filters through
+        in dappled spots.</p>
+    </div>
+    <div data-lang="id">
+      <h3>Daun</h3>
+      <p>Daunnya majemuk menyirip ganda, panjangnya 30–50 cm: satu tangkai utama dengan 20–40 pasang sirip, dan setiap sirip
+        berisi 10–20 pasang anak daun yang kecil. Karena susunan inilah tajuk flamboyan tampak lembut seperti bulu atau paku-pakuan,
+        dan cahaya matahari tembus berbintik-bintik ke bawahnya.</p>
+    </div>
   </section>
 
   <section id="i-bunga">
-    <h3>Bunga</h3>
-    <p>Setiap bunga punya lima kelopak: empat kelopak merah-jingga yang membentang, dan satu kelopak “bendera” yang tegak,
-      sedikit lebih besar, berwarna putih-kekuningan dengan garis dan bintik merah. Benang sarinya panjang dan melengkung.</p>
-    <p>Bunga tersusun dalam karangan di ujung-ujung ranting. Saat berbunga lebat, hampir seluruh tajuk tertutup merah dan
-      kelopak yang gugur menghampar di tanah di bawahnya.</p>
+    <div data-lang="en">
+      <h3>Flowers</h3>
+      <p>Each flower has five petals: four spreading red-orange petals and one upright “standard” petal, slightly larger,
+        white-yellow with red streaks and spots. The stamens are long and curved.</p>
+      <p>The flowers grow in clusters at the branch tips. In full bloom almost the whole crown turns red, and fallen petals
+        carpet the ground below.</p>
+    </div>
+    <div data-lang="id">
+      <h3>Bunga</h3>
+      <p>Setiap bunga punya lima kelopak: empat kelopak merah-jingga yang membentang, dan satu kelopak “bendera” yang tegak,
+        sedikit lebih besar, berwarna putih-kekuningan dengan garis dan bintik merah. Benang sarinya panjang dan melengkung.</p>
+      <p>Bunga tersusun dalam karangan di ujung-ujung ranting. Saat berbunga lebat, hampir seluruh tajuk tertutup merah dan
+        kelopak yang gugur menghampar di tanah di bawahnya.</p>
+    </div>
   </section>
 
   <section id="i-polong">
-    <h3>Polong &amp; biji</h3>
-    <p>Setelah bunga layu, tumbuh polong pipih berkayu sepanjang 30–60 cm dan lebar sekitar 5–7 cm. Polong muda berwarna hijau
-      dan lentur; setelah tua menjadi cokelat tua hingga hampir hitam dan sangat keras, lalu terbelah memanjang menjadi dua.
-      Polong kering bisa bergantungan berbulan-bulan di pohon.</p>
-    <p>Di dalamnya terdapat sekitar 18–45 biji lonjong yang keras. Kulit bijinya tebal, sehingga biji biasanya perlu dikikis
-      sedikit atau direndam air panas agar cepat berkecambah.</p>
-    <p class="note">Di Karibia, polong keringnya dipakai sebagai alat musik kocok yang disebut <em>shak-shak</em>.</p>
+    <div data-lang="en">
+      <h3>Pods &amp; seeds</h3>
+      <p>After the flowers fade, flat woody pods grow, 30–60 cm long and about 5–7 cm wide. Young pods are green and flexible;
+        when old they turn dark brown to almost black and very hard, then split lengthwise in two. Dry pods can hang on the
+        tree for months.</p>
+      <p>Inside are about 18–45 hard, oblong seeds. The seed coat is thick, so seeds usually need a little scratching or a soak
+        in hot water to germinate quickly.</p>
+      <p class="note">In the Caribbean the dry pods are used as a shaker instrument called <em>shak-shak</em>.</p>
+    </div>
+    <div data-lang="id">
+      <h3>Polong &amp; biji</h3>
+      <p>Setelah bunga layu, tumbuh polong pipih berkayu sepanjang 30–60 cm dan lebar sekitar 5–7 cm. Polong muda berwarna hijau
+        dan lentur; setelah tua menjadi cokelat tua hingga hampir hitam dan sangat keras, lalu terbelah memanjang menjadi dua.
+        Polong kering bisa bergantungan berbulan-bulan di pohon.</p>
+      <p>Di dalamnya terdapat sekitar 18–45 biji lonjong yang keras. Kulit bijinya tebal, sehingga biji biasanya perlu dikikis
+        sedikit atau direndam air panas agar cepat berkecambah.</p>
+      <p class="note">Di Karibia, polong keringnya dipakai sebagai alat musik kocok yang disebut <em>shak-shak</em>.</p>
+    </div>
   </section>
 
   <section id="i-musim">
-    <h3>Siklus musim</h3>
-    <p>Pola tahunan flamboyan sangat dipengaruhi musim kemarau. Coba ketiga mode musim di bar bawah:</p>
-    <ul>
-      <li><strong>Meranggas</strong> — saat kemarau panjang, sebagian besar daun menguning lalu gugur; polong tua tetap bergantungan.</li>
-      <li><strong>Berbunga</strong> — menjelang hingga awal musim hujan bunga bermekaran lebat. Waktu persisnya berbeda-beda antardaerah.</li>
-      <li><strong>Berdaun</strong> — setelah masa berbunga, tajuk kembali hijau rimbun dan polong muda mulai terbentuk.</li>
-    </ul>
-    <p class="note">Di daerah yang kemaraunya tidak terlalu kering, flamboyan bisa tetap setengah hijau (semi-evergreen) sepanjang tahun.</p>
+    <div data-lang="en">
+      <h3>Seasonal cycle</h3>
+      <p>The flamboyant's yearly rhythm is shaped by the dry season. Try the three season modes in the bottom bar:</p>
+      <ul>
+        <li><strong>Leaf-fall</strong> — in a long dry season most leaves turn yellow and drop; old pods keep hanging.</li>
+        <li><strong>Bloom</strong> — just before and into the rainy season the tree flowers profusely. The exact timing varies from place to place.</li>
+        <li><strong>Green</strong> — after flowering the crown turns lush green again and young pods start to form.</li>
+      </ul>
+      <p class="note">Where the dry season is mild, the flamboyant can stay semi-evergreen all year.</p>
+    </div>
+    <div data-lang="id">
+      <h3>Siklus musim</h3>
+      <p>Pola tahunan flamboyan sangat dipengaruhi musim kemarau. Coba ketiga mode musim di bar bawah:</p>
+      <ul>
+        <li><strong>Meranggas</strong> — saat kemarau panjang, sebagian besar daun menguning lalu gugur; polong tua tetap bergantungan.</li>
+        <li><strong>Berbunga</strong> — menjelang hingga awal musim hujan bunga bermekaran lebat. Waktu persisnya berbeda-beda antardaerah.</li>
+        <li><strong>Berdaun</strong> — setelah masa berbunga, tajuk kembali hijau rimbun dan polong muda mulai terbentuk.</li>
+      </ul>
+      <p class="note">Di daerah yang kemaraunya tidak terlalu kering, flamboyan bisa tetap setengah hijau (semi-evergreen) sepanjang tahun.</p>
+    </div>
   </section>
 
   <section id="i-satwa">
-    <h3>Satwa di sekitarnya</h3>
-    <p>Bunga flamboyan menarik kupu-kupu, lebah, dan burung pengisap madu. Tajuknya yang rimbun menjadi tempat hinggap dan
-      berteduh burung-burung kecil, dan pada malam hari kunang-kunang bisa terlihat berkelip di rerumputan di bawahnya.</p>
+    <div data-lang="en">
+      <h3>Wildlife around it</h3>
+      <p>Flamboyant flowers attract butterflies, bees and nectar-feeding birds. The dense crown gives small birds a place to
+        perch and shelter, and at night fireflies can be seen blinking in the grass below.</p>
+    </div>
+    <div data-lang="id">
+      <h3>Satwa di sekitarnya</h3>
+      <p>Bunga flamboyan menarik kupu-kupu, lebah, dan burung pengisap madu. Tajuknya yang rimbun menjadi tempat hinggap dan
+        berteduh burung-burung kecil, dan pada malam hari kunang-kunang bisa terlihat berkelip di rerumputan di bawahnya.</p>
+    </div>
   </section>
 
   <section id="i-tumbuh">
-    <h3>Dari biji hingga dewasa</h3>
-    <p>Coba <strong>Pengaturan → Usia pohon</strong>: geser slidernya, atau tekan ▶ untuk melihat pohon tumbuh dari biji.</p>
-    <ul>
-      <li><strong>Biji</strong> — lonjong sekitar 2 cm, keras, belang cokelat. Kulitnya yang tebal membuat biji lambat
-        berkecambah; dengan dikikis atau direndam air panas, biji umumnya berkecambah dalam beberapa hari sampai beberapa minggu.</li>
-      <li><strong>Kecambah</strong> — setelah menyerap air biji membengkak dan kulitnya merekah. Akar tumbuh lebih dulu ke dalam
-        tanah, lalu batang kecil muncul membawa dua daun lembaga (kotiledon) yang menyimpan cadangan makanan.</li>
-      <li><strong>Semai &amp; pohon muda</strong> — flamboyan tergolong cepat tumbuh. Pohon muda memanjang ke atas dengan batang
-        ramping dan daun di sepanjang cabangnya.</li>
-      <li><strong>Remaja</strong> — cabang-cabang menyebar membentuk tajuk payung. Pohon dari biji biasanya baru berbunga setelah
-        beberapa tahun, tergantung tanah, air, dan sinar matahari.</li>
-      <li><strong>Dewasa</strong> — batang menebal dengan akar banir di pangkalnya, tajuk melebar, dan bunga muncul lebat setiap musim.</li>
-    </ul>
-    <p class="note">Simulasi ini menyederhanakan waktunya: di alam, perjalanan dari biji sampai pohon dewasa memakan waktu bertahun-tahun.</p>
+    <div data-lang="en">
+      <h3>From seed to tree</h3>
+      <p>Try <strong>Settings → Tree age</strong>: drag the slider, or press ▶ to watch the tree grow from a seed.</p>
+      <ul>
+        <li><strong>Seed</strong> — oblong, about 2 cm, hard and mottled brown. Its thick coat makes it slow to germinate; when
+          scratched or soaked in hot water, it usually sprouts within a few days to a few weeks.</li>
+        <li><strong>Sprout</strong> — after soaking up water the seed swells and its coat cracks open. The root grows into the soil
+          first, then a small stem appears carrying two seed leaves (cotyledons) that store food.</li>
+        <li><strong>Seedling &amp; sapling</strong> — the flamboyant is a fast grower. A young tree shoots upward with a slender trunk
+          and leaves along its branches.</li>
+        <li><strong>Young tree</strong> — the branches spread out to form the umbrella crown. Trees grown from seed usually flower
+          only after several years, depending on soil, water and sunlight.</li>
+        <li><strong>Mature</strong> — the trunk thickens with buttress roots at its base, the crown widens, and the tree blooms
+          profusely every season.</li>
+      </ul>
+      <p class="note">This simulation compresses time: in nature, growing from seed to a mature tree takes many years.</p>
+    </div>
+    <div data-lang="id">
+      <h3>Dari biji hingga dewasa</h3>
+      <p>Coba <strong>Pengaturan → Usia pohon</strong>: geser slidernya, atau tekan ▶ untuk melihat pohon tumbuh dari biji.</p>
+      <ul>
+        <li><strong>Biji</strong> — lonjong sekitar 2 cm, keras, belang cokelat. Kulitnya yang tebal membuat biji lambat
+          berkecambah; dengan dikikis atau direndam air panas, biji umumnya berkecambah dalam beberapa hari sampai beberapa minggu.</li>
+        <li><strong>Kecambah</strong> — setelah menyerap air biji membengkak dan kulitnya merekah. Akar tumbuh lebih dulu ke dalam
+          tanah, lalu batang kecil muncul membawa dua daun lembaga (kotiledon) yang menyimpan cadangan makanan.</li>
+        <li><strong>Semai &amp; pohon muda</strong> — flamboyan tergolong cepat tumbuh. Pohon muda memanjang ke atas dengan batang
+          ramping dan daun di sepanjang cabangnya.</li>
+        <li><strong>Remaja</strong> — cabang-cabang menyebar membentuk tajuk payung. Pohon dari biji biasanya baru berbunga setelah
+          beberapa tahun, tergantung tanah, air, dan sinar matahari.</li>
+        <li><strong>Dewasa</strong> — batang menebal dengan akar banir di pangkalnya, tajuk melebar, dan bunga muncul lebat setiap musim.</li>
+      </ul>
+      <p class="note">Simulasi ini menyederhanakan waktunya: di alam, perjalanan dari biji sampai pohon dewasa memakan waktu bertahun-tahun.</p>
+    </div>
   </section>
 
   <section id="i-tanam">
-    <h3>Menanam flamboyan</h3>
-    <ul>
-      <li>Butuh sinar matahari penuh dan tanah yang tidak tergenang.</li>
-      <li>Beri ruang luas: tajuknya bisa melebar lebih dari 10 m.</li>
-      <li>Jauhkan dari pondasi, paving, dan pipa karena akarnya menyebar dangkal.</li>
-      <li>Bisa diperbanyak dari biji (setelah kulit bijinya dikikis/direndam) atau dari stek.</li>
-    </ul>
+    <div data-lang="en">
+      <h3>Planting a flamboyant</h3>
+      <ul>
+        <li>Needs full sun and soil that doesn't stay waterlogged.</li>
+        <li>Give it plenty of space: the crown can spread more than 10 m.</li>
+        <li>Keep it away from foundations, paving and pipes, as its roots spread shallowly.</li>
+        <li>It can be grown from seed (after scratching or soaking the seed coat) or from cuttings.</li>
+      </ul>
+    </div>
+    <div data-lang="id">
+      <h3>Menanam flamboyan</h3>
+      <ul>
+        <li>Butuh sinar matahari penuh dan tanah yang tidak tergenang.</li>
+        <li>Beri ruang luas: tajuknya bisa melebar lebih dari 10 m.</li>
+        <li>Jauhkan dari pondasi, paving, dan pipa karena akarnya menyebar dangkal.</li>
+        <li>Bisa diperbanyak dari biji (setelah kulit bijinya dikikis/direndam) atau dari stek.</li>
+      </ul>
+    </div>
   </section>
 
   <section id="i-kenangan" class="memory">
-    <h3>Catatan kecil</h3>
-    <p>Pohon ini dibuat dari sebuah kenangan. Waktu kecil, dari umur 5 sampai 11 tahun, saya sering bermain
-      di bawah pohon flamboyan.</p>
-    <p>Model 3D ini adalah cara saya untuk kembali ke sana sejenak: duduk di bawah tajuknya yang teduh,
-      dan melihat bunganya merah menyala lagi.</p>
+    <div data-lang="en">
+      <h3>A small note</h3>
+      <p>This tree was made from a memory. As a child, from the age of 5 to 11, I often played under a flamboyant tree.</p>
+      <p>This 3D model is my way of going back there for a moment: sitting in the shade of its crown, and seeing its flowers
+        blaze red again.</p>
+    </div>
+    <div data-lang="id">
+      <h3>Catatan kecil</h3>
+      <p>Pohon ini dibuat dari sebuah kenangan. Waktu kecil, dari umur 5 sampai 11 tahun, saya sering bermain
+        di bawah pohon flamboyan.</p>
+      <p>Model 3D ini adalah cara saya untuk kembali ke sana sejenak: duduk di bawah tajuknya yang teduh,
+        dan melihat bunganya merah menyala lagi.</p>
+    </div>
   </section>
 
-  <p class="src">Sumber: <a href="https://en.wikipedia.org/wiki/Delonix_regia" target="_blank" rel="noopener">Wikipedia</a>,
-    <a href="https://www.nparks.gov.sg/florafaunaweb/flora/2/8/2838" target="_blank" rel="noopener">NParks Singapura</a>,
+  <p class="src"><span data-i18n="info.sources">Sources:</span> <a href="https://en.wikipedia.org/wiki/Delonix_regia" target="_blank" rel="noopener">Wikipedia</a>,
+    <a href="https://www.nparks.gov.sg/florafaunaweb/flora/2/8/2838" target="_blank" rel="noopener">NParks Singapore</a>,
     <a href="https://ntbg.org/database/plants/detail/delonix-regia" target="_blank" rel="noopener">NTBG</a>,
     <a href="https://ask.ifas.ufl.edu/publication/ST228" target="_blank" rel="noopener">UF/IFAS</a>,
     <a href="https://www.fs.usda.gov/nsl/Wpsm/Delonix.pdf" target="_blank" rel="noopener">USDA Forest Service</a>.</p>
 </aside>
 
-<!-- Kartu info kecil: muncul saat bagian pohon diklik -->
 <!-- Tur sinematik: bilah letterbox, layar gelap transisi, keterangan, tombol keluar -->
 <div class="lb top" aria-hidden="true"></div><div class="lb bot" aria-hidden="true"></div>
 <div id="fade" aria-hidden="true"></div>
 <div id="cap" aria-live="polite"><h3 id="capTitle"></h3><p id="capText"></p></div>
-<button id="tourExit">Keluar tur (Esc)</button>
+<button id="tourExit" data-i18n="tour.exit">Exit tour (Esc)</button>
 
 <!-- Jalan-jalan: tombol keluar & tinggi mata, petunjuk, joystick (layar sentuh) -->
 <div id="walkHud" class="walk-hud" hidden>
   <div class="walk-top">
-    <button id="walkSwing" hidden>Naik ayunan<span class="k-desk"> (E)</span></button>
-    <button id="walkEye" aria-pressed="false" title="Lihat dari ketinggian mata anak-anak (±1,1 m)">Mata anak-anak</button>
-    <button id="walkExit">Selesai jalan<span class="k-desk"> (Esc)</span></button>
+    <button id="walkSwing" hidden><span class="txt">Get on the swing</span><span class="k-desk"> (E)</span></button>
+    <button id="walkEye" aria-pressed="false" title="See from a child's eye height (±1.1 m)" data-i18n-attr="title:walk.eye.title"><span data-i18n="walk.eye">Child's eye view</span></button>
+    <button id="walkExit"><span data-i18n="walk.exit">Stop walking</span><span class="k-desk"> (Esc)</span></button>
   </div>
-  <div id="walkHint" class="walk-hint"><span class="k-desk">W A S D / tombol panah untuk berjalan · Shift untuk berlari · seret untuk menoleh</span><span class="k-touch">Geser joystick untuk berjalan · seret layar untuk menoleh</span></div>
+  <div id="walkHint" class="walk-hint"><span class="k-desk"></span><span class="k-touch"></span></div>
   <div id="joy" class="joy" aria-hidden="true"><div class="joy-knob"></div></div>
 </div>
 
+<!-- Kartu info kecil: muncul saat bagian pohon diklik -->
 <div id="card" class="card" role="dialog" aria-live="polite" hidden>
-  <button class="x" id="cardClose" aria-label="Tutup">×</button>
+  <button class="x" id="cardClose" aria-label="Close" data-i18n-attr="aria-label:card.close">×</button>
   <h4 id="cardTitle"></h4>
   <p id="cardText"></p>
-  <button class="more" id="cardMore">Baca selengkapnya</button>
+  <button class="more" id="cardMore" data-i18n="card.more">Read more</button>
 </div>
 
 <!-- Panel pengaturan: muncul di atas bar saat tombol Pengaturan ditekan -->
-<div id="panel" class="panel" role="dialog" aria-label="Pengaturan" hidden>
-  <div class="panel-head"><h2>Pengaturan</h2><button id="btnClose" class="x" aria-label="Tutup pengaturan">×</button></div>
-  <div class="row"><span>Tentang pohon flamboyan</span>
+<div id="panel" class="panel" role="dialog" aria-label="Settings" data-i18n-attr="aria-label:settings.aria" hidden>
+  <div class="panel-head"><h2 data-i18n="settings.h2">Settings</h2><button id="btnClose" class="x" aria-label="Close settings" data-i18n-attr="aria-label:settings.close">×</button></div>
+  <div class="row"><span>Language · Bahasa</span>
+    <div class="seg" role="group" aria-label="Language / Bahasa">
+      <button data-setlang="en" aria-pressed="true">English</button>
+      <button data-setlang="id" aria-pressed="false">Indonesia</button>
+    </div>
+  </div>
+  <div class="row"><span data-i18n="about.lbl">About the flamboyant tree</span>
     <button id="btnInfo" class="pill" aria-expanded="false" aria-controls="info">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></svg>Info pohon
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></svg><span data-i18n="about.btn">Tree info</span>
     </button>
   </div>
-  <div class="row grow"><label for="age">Usia pohon</label>
-    <button id="btnGrow" class="mini" aria-pressed="false" aria-label="Tumbuhkan dari biji" title="Tumbuhkan dari biji hingga dewasa">
+  <div class="row grow"><label for="age" data-i18n="age.lbl">Tree age</label>
+    <button id="btnGrow" class="mini" aria-pressed="false" aria-label="Grow from seed" title="Grow from seed to a mature tree" data-i18n-attr="title:age.grow.title">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-play" d="M8 5l11 7-11 7z"/><path class="ic-pause" d="M8 5v14M16 5v14"/></svg>
     </button>
-    <input id="age" type="range" min="0" max="1" step="0.005" value="1"><output id="ageOut">Dewasa</output>
+    <input id="age" type="range" min="0" max="1" step="0.005" value="1"><output id="ageOut">Mature</output>
   </div>
-  <div class="row"><span>Cuaca</span>
-    <div class="seg" role="group" aria-label="Cuaca">
-      <button data-weather="cerah" class="on" aria-pressed="true">Cerah</button>
-      <button data-weather="berawan" aria-pressed="false">Berawan</button>
-      <button data-weather="hujan" aria-pressed="false">Hujan</button>
+  <div class="row"><span data-i18n="weather.lbl">Weather</span>
+    <div class="seg" role="group" aria-label="Weather" data-i18n-attr="aria-label:weather.lbl">
+      <button data-weather="cerah" class="on" aria-pressed="true" data-i18n="weather.clear">Clear</button>
+      <button data-weather="berawan" aria-pressed="false" data-i18n="weather.cloudy">Cloudy</button>
+      <button data-weather="hujan" aria-pressed="false" data-i18n="weather.rain">Rain</button>
     </div>
   </div>
   <div class="row"><label for="tlMode">Time-lapse</label>
     <select id="tlMode">
-      <option value="day">Satu hari</option>
-      <option value="year">Sepanjang tahun</option>
+      <option value="day" data-i18n="tl.day">One day</option>
+      <option value="year" data-i18n="tl.year">Whole year</option>
     </select>
   </div>
-  <div class="row"><label for="tlSpeed">Kecepatan time-lapse</label><input id="tlSpeed" type="range" min="0.1" max="3" step="0.05" value="0.5"><output id="tlOut">1 jam/2 dtk</output></div>
-  <div class="row"><label for="speed">Kecepatan putar</label><input id="speed" type="range" min="0.2" max="5" step="0.1" value="1"></div>
-  <div class="row"><label for="wind">Angin</label><input id="wind" type="range" min="0" max="1" step="0.01" value="0.3"><output id="windOut">Sepoi</output></div>
-  <div class="row"><span id="lblPetals">Guguran kelopak/daun</span><button id="btnPetals" class="switch on" aria-pressed="true" aria-labelledby="lblPetals"></button></div>
-  <div class="row"><span id="lblLife">Kupu-kupu, burung &amp; kunang-kunang</span><button id="btnLife" class="switch on" aria-pressed="true" aria-labelledby="lblLife"></button></div>
-  <div class="row"><span id="lblSwing">Ayunan ban</span><button id="btnSwing" class="switch" aria-pressed="false" aria-labelledby="lblSwing"></button></div>
-  <div class="row"><label for="vol">Volume suara</label><input id="vol" type="range" min="0" max="1" step="0.01" value="0.6"></div>
-  <div class="row"><label for="quality">Kualitas grafis</label>
+  <div class="row"><label for="tlSpeed" data-i18n="tl.speed">Time-lapse speed</label><input id="tlSpeed" type="range" min="0.1" max="3" step="0.05" value="0.5"><output id="tlOut">1 h/2 s</output></div>
+  <div class="row"><label for="speed" data-i18n="rotate.speed">Rotation speed</label><input id="speed" type="range" min="0.2" max="5" step="0.1" value="1"></div>
+  <div class="row"><label for="wind" data-i18n="wind.lbl">Wind</label><input id="wind" type="range" min="0" max="1" step="0.01" value="0.3"><output id="windOut">Breeze</output></div>
+  <div class="row"><span id="lblPetals" data-i18n="petals.lbl">Falling petals &amp; leaves</span><button id="btnPetals" class="switch on" aria-pressed="true" aria-labelledby="lblPetals"></button></div>
+  <div class="row"><span id="lblLife" data-i18n="life.lbl">Butterflies, birds &amp; fireflies</span><button id="btnLife" class="switch on" aria-pressed="true" aria-labelledby="lblLife"></button></div>
+  <div class="row"><span id="lblSwing" data-i18n="swing.lbl">Tire swing</span><button id="btnSwing" class="switch" aria-pressed="false" aria-labelledby="lblSwing"></button></div>
+  <div class="row"><label for="vol" data-i18n="vol.lbl">Sound volume</label><input id="vol" type="range" min="0" max="1" step="0.01" value="0.6"></div>
+  <div class="row"><label for="quality" data-i18n="q.lbl">Graphics quality</label>
     <select id="quality">
-      <option value="auto">Otomatis</option>
-      <option value="low">Rendah</option>
-      <option value="med">Sedang</option>
-      <option value="high">Tinggi</option>
+      <option value="auto" data-i18n="q.auto">Auto</option>
+      <option value="low" data-i18n="q.low">Low</option>
+      <option value="med" data-i18n="q.med">Medium</option>
+      <option value="high" data-i18n="q.high">High</option>
     </select>
   </div>
-  <div class="row dim"><span>Performa</span><output id="fps" aria-live="off">–</output></div>
+  <div class="row dim"><span data-i18n="perf.lbl">Performance</span><output id="fps" aria-live="off">–</output></div>
   <div class="actions">
-    <button id="btnNew">Pohon baru</button>
-    <button id="btnReset">Reset kamera</button>
-    <button id="btnLink">Salin tautan</button>
+    <button id="btnNew" data-i18n="act.new">New tree</button>
+    <button id="btnReset" data-i18n="act.reset">Reset camera</button>
+    <button id="btnLink" data-i18n="act.link">Copy link</button>
   </div>
 </div>
 

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { $, S, camera, canvas, controls, isMobile, pickables, setOn, showToast, timeIn, timeOut, treeGroup } from './core.js';
 import { WEATHER, setTime, timeLabel } from './sky.js';
+import { i18n, onLang, t } from './i18n.js';
 import { ground } from './ground.js';
 import { windU } from './wind.js';
 import { flowerLod, leaf3D } from './leaves3d.js';
@@ -20,7 +21,7 @@ $('speed').oninput = e => { controls.autoRotateSpeed = +e.target.value; saveStat
 export let petalsOn = true;
 $('btnPetals').onclick = e => { petalsOn = !petalsOn; fallMesh.visible = petalsOn; setOn(e.currentTarget, petalsOn); };
 timeIn.oninput = () => { setTime(+timeIn.value); timeOut.textContent = timeLabel(+timeIn.value); saveState(); };
-export const windLabel = w => w < .12 ? 'Tenang' : w < .4 ? 'Sepoi' : w < .72 ? 'Kencang' : 'Badai';
+export const windLabel = w => t(w < .12 ? 'wind.calm' : w < .4 ? 'wind.breeze' : w < .72 ? 'wind.strong' : 'wind.storm');
 export const setWind = w => { windU.uWindStr.value = w; $('wind').value = w; $('windOut').textContent = windLabel(w); };
 $('wind').oninput = e => { setWind(+e.target.value); saveState(); };
 document.querySelectorAll('[data-season]').forEach(b => b.onclick = () => {
@@ -39,7 +40,7 @@ $('btnLife').onclick = e => { S.creaturesOn = !S.creaturesOn; setOn(e.currentTar
 document.querySelectorAll('[data-weather]').forEach(b => b.onclick = () => { setWeather(b.dataset.weather); saveState(); });
 $('btnPlay').onclick = () => { setTimelapse(!timelapse.on); if (!timelapse.on) saveState(); };
 $('tlMode').onchange = e => { timelapse.mode = e.target.value; if (!timelapse.on) setTimelapse(true); };
-export const tlLabel = v => v >= 1 ? `${+v.toFixed(1)} jam/dtk` : `1 jam/${+(1 / v).toFixed(1)} dtk`;
+export const tlLabel = v => v >= 1 ? t('tl.fast', { v: +v.toFixed(1) }) : t('tl.slow', { v: +(1 / v).toFixed(1) });
 $('tlSpeed').oninput = e => { timelapse.hoursPerSec = +e.target.value; $('tlOut').textContent = tlLabel(timelapse.hoursPerSec); };
 // usia pohon: slider (geser = berhenti tumbuh otomatis) dan tombol Tumbuhkan
 export function updateAgeUI() {
@@ -50,17 +51,17 @@ $('age').oninput = e => { if (growth.playing) setGrowing(false); setAge(+e.targe
 $('age').onchange = () => { growth.lightAt = 0; };  // lepas slider → cahaya tajuk langsung dihitung ulang
 $('btnGrow').onclick = () => {
   setGrowing(!growth.playing);
-  if (growth.playing) showToast('Pohon tumbuh dari biji hingga dewasa (±45 detik)');
+  if (growth.playing) showToast(t('toast.grow'));
 };
 growth.onTick = updateAgeUI;
 growth.onChange = on => {
   setOn($('btnGrow'), on);
-  $('btnGrow').setAttribute('aria-label', on ? 'Jeda pertumbuhan' : 'Tumbuhkan dari biji');
+  $('btnGrow').setAttribute('aria-label', t(on ? 'grow.pause' : 'grow.start'));
   if (!on) saveState();
 };
 export const hint = $('hint');
 if (isMobile) { // petunjuk untuk layar sentuh, hilang sendiri setelah beberapa detik
-  hint.textContent = 'Geser untuk memutar · cubit untuk zoom · ketuk pohon untuk info';
+  hint.textContent = t('hint.touch');
   setTimeout(() => hint.classList.add('hide'), 9000);
 }
 controls.addEventListener('start', () => hint.classList.add('hide'), { once: true });
@@ -132,21 +133,10 @@ $('btnInfoClose').onclick = () => { setInfo(false); btnSettings.focus(); };
 info.querySelectorAll('.toc a').forEach(a => a.onclick = e => { e.preventDefault(); showSection(a.getAttribute('href').slice(1)); });
 
 // Klik (bukan seret) pada bagian pohon → kartu info singkat di dekat kursor.
+// [bagian di panel info] — judul & teks kartu ada di i18n.js (part.<kunci> & part.<kunci>.d)
 export const PART_INFO = {
-  flower: ['Bunga flamboyan', 'Empat kelopak merah-jingga yang membentang dan satu kelopak “bendera” putih-kekuningan bergaris merah. Bunga tersusun dalam karangan di ujung ranting.', 'i-bunga'],
-  bud: ['Kuncup bunga', 'Kuncup merah tua di ujung karangan bunga. Dalam satu karangan, bunga mekar bergiliran sehingga masa berbunga berlangsung berminggu-minggu.', 'i-bunga'],
-  leaf: ['Daun majemuk menyirip ganda', 'Satu daun (30–50 cm) terdiri dari 20–40 pasang sirip, masing-masing berisi 10–20 pasang anak daun kecil — karena itu tajuknya tampak lembut seperti bulu.', 'i-daun'],
-  leafDry: ['Daun menjelang gugur', 'Saat kemarau panjang, anak-anak daun menguning lalu berguguran. Pohon menghemat air dengan meranggas sampai hujan kembali datang.', 'i-musim'],
-  pod: ['Polong biji', 'Polong pipih berkayu sepanjang 30–60 cm berisi sekitar 18–45 biji keras. Hijau saat muda, lalu cokelat tua hampir hitam dan terbelah dua ketika matang.', 'i-polong'],
-  seed: ['Biji flamboyan', 'Biji lonjong sekitar 2 cm, keras dan belang cokelat. Kulitnya tebal dan sulit ditembus air, sehingga di alam biji bisa lama menunggu sebelum berkecambah.', 'i-tumbuh'],
-  cotyledon: ['Daun lembaga (kotiledon)', 'Dua daun pertama yang tebal dan membulat. Isinya cadangan makanan dari biji untuk kecambah, dan gugur setelah daun majemuk sejati tumbuh.', 'i-tumbuh'],
-  bark: ['Batang & cabang', 'Kulit batang halus abu-kecokelatan dengan pangkal yang melebar dan akar banir. Cabang-cabangnya menyebar membentuk tajuk payung yang lebar.', 'i-batang'],
-  ground: ['Kelopak yang gugur', 'Kelopak yang berguguran menghampar merah di bawah tajuk — pemandangan khas saat flamboyan berbunga lebat.', 'i-bunga'],
-  groundDry: ['Serasah daun kering', 'Anak-anak daun yang gugur saat kemarau menutupi tanah di bawah pohon dan perlahan terurai menjadi bahan organik.', 'i-musim'],
-  groundFlower: ['Bunga yang gugur', 'Bunga utuh juga sering jatuh. Kelopaknya yang tipis cepat layu dan menghitam di atas rumput.', 'i-bunga'],
-  butterfly: ['Kupu-kupu', 'Bunga flamboyan menarik kupu-kupu, lebah, dan burung pengisap madu yang datang mencari nektar.', 'i-satwa'],
-  swing: ['Ayunan ban', 'Ban bekas yang digantung dengan tali di dahan yang kuat — mainan klasik di bawah pohon peneduh. Masuk ke mode Jalan, dekati ayunan, lalu naik!', 'i-kenangan'],
-  bird: ['Burung kecil', 'Tajuk yang rimbun menjadi tempat hinggap dan berteduh burung-burung kecil.', 'i-satwa'],
+  flower: 'i-bunga', bud: 'i-bunga', leaf: 'i-daun', leafDry: 'i-musim', pod: 'i-polong', seed: 'i-tumbuh', cotyledon: 'i-tumbuh',
+  bark: 'i-batang', ground: 'i-bunga', groundDry: 'i-musim', groundFlower: 'i-bunga', butterfly: 'i-satwa', swing: 'i-kenangan', bird: 'i-satwa',
 };
 export const ROLE_KEY = r => r === 'leafFill' || r === 'leafYoung' ? 'leaf' : r === 'podExtra' ? 'pod' : r;
 export const card = $('card');
@@ -159,8 +149,8 @@ export function hideCard() {
 export function showCard(role, x, y) {
   let key = ROLE_KEY(role);
   if (S.season === 'dry' && (key === 'leaf' || key === 'ground')) key += 'Dry';
-  const data = PART_INFO[key]; if (!data) { hideCard(); return; }
-  [$('cardTitle').textContent, $('cardText').textContent, cardSection] = data;
+  if (!PART_INFO[key]) { hideCard(); return; }
+  $('cardTitle').textContent = t('part.' + key); $('cardText').textContent = t('part.' + key + '.d'); cardSection = PART_INFO[key];
   card.hidden = false;
   card.style.left = Math.min(Math.max(12, x + 16), innerWidth - card.offsetWidth - 12) + 'px';
   card.style.top = Math.min(Math.max(12, y + 16), innerHeight - card.offsetHeight - 12) + 'px';
@@ -211,6 +201,7 @@ export function stateString(withCamera = true) {
   p.set('q', S.qualityMode); p.set('pohon', S.treeSeed);
   if (S.age < 1) p.set('usia', Math.round(S.age * 1000) / 1000);
   if (S.swingOn) p.set('ayunan', 1);
+  if (i18n.lang !== 'en') p.set('lang', i18n.lang);
   p.set('putar', controls.autoRotate ? 1 : 0); p.set('v', r2(controls.autoRotateSpeed)); p.set('cuaca', S.weatherName);
   if (withCamera) p.set('kam', [...camera.position.toArray(), ...controls.target.toArray()].map(r2).join(','));
   return p.toString();
@@ -238,11 +229,22 @@ export function readState() {
 export async function copyLink() {
   const url = location.href.split('#')[0] + '#' + stateString();
   history.replaceState(null, '', url);
-  try { await navigator.clipboard.writeText(url); showToast('Tautan disalin — tempel untuk membagikan tampilan ini'); }
+  try { await navigator.clipboard.writeText(url); showToast(t('toast.link')); }
   catch { // cadangan bila clipboard tidak diizinkan
     const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select();
     const ok = document.execCommand('copy'); ta.remove();
-    showToast(ok ? 'Tautan disalin — tempel untuk membagikan tampilan ini' : 'Salin tautan dari kolom alamat browser');
+    showToast(t(ok ? 'toast.link' : 'toast.linkManual'));
   }
 }
 $('btnLink').onclick = copyLink;
+
+// ganti bahasa: perbarui teks yang dibuat JavaScript, tutup kartu info, simpan ke URL
+onLang(() => {
+  setWind(windU.uWindStr.value);
+  $('tlOut').textContent = tlLabel(timelapse.hoursPerSec);
+  updateAgeUI();
+  $('btnGrow').setAttribute('aria-label', t(growth.playing ? 'grow.pause' : 'grow.start'));
+  if (isMobile) hint.textContent = t('hint.touch');
+  hideCard();
+  saveState();
+});

@@ -3,6 +3,7 @@ import { $, R, S, V3, camera, canopy, controls, creatureSpots, treeGroup } from 
 import { pd } from './petals.js';
 import { canopyMarch, grown } from './tree.js';
 import { stageOf } from './growth.js';
+import { t } from './i18n.js';
 import { hideCard, setInfo, setPanel, setRotate } from './ui.js';
 
 // ---------- Tur sinematik ----------
@@ -58,19 +59,17 @@ export function buildTour() {
   // 1. pembuka: dari jauh perlahan mendekat
   shots.push({ dur: 9, wide: true, from: { pos: at(home, 42 * Math.max(vs, .12), 1.8 * Math.max(vs, .2)), tgt: mid.clone() },
     to: { pos: at(home, Math.max(R * 2.5, .9), Math.max(3.2 * vs, .25)), tgt: mid.clone() },
-    cap: S.age < .999 ? ['Flamboyan · ' + stage[1].toLowerCase(), stage[2]] : ['Flamboyan', 'Delonix regia — pohon peneduh dari Madagaskar'] });
+    cap: S.age < .999 ? [t('tour.open') + ' · ' + stage[1].toLowerCase(), stage[2]] : [t('tour.open'), t('tour.open.d')] });
   // 2. mengitari tajuk payung (pohon muda: mengitari batangnya)
   shots.push({ dur: 12, wide: true, orbit: { r: Math.max(R * 1.85, .7), h: top * .6, a0, a1: a0 + 1.9, tgt: new V3(0, top * .5, 0) },
-    cap: big ? ['Tajuk payung', 'Sering lebih lebar daripada tingginya — peneduh favorit di taman dan tepi jalan.']
-             : ['Tumbuh cepat', 'Flamboyan muda tumbuh cepat ke atas sebelum tajuknya melebar seperti payung.'] });
+    cap: big ? [t('tour.crown'), t('tour.crown.d')] : [t('tour.fast'), t('tour.fast.d')] });
   // 3. bunga dari dekat (kecuali musim meranggas)
   const fl = big && S.season !== 'dry' && world(clearSpot(creatureSpots.flowers, a0 + 1.9, 1.5, .35, p => grownSpot(p) && p.y > 3 && p.y < canopy.top - .3));
   if (fl) {
     const o = outOf(fl);
     shots.push({ dur: 8, from: { pos: fl.clone().addScaledVector(o, 1.5).add(new V3(0, .35, 0)), tgt: fl.clone() },
       to: { pos: fl.clone().addScaledVector(o, .85).add(new V3(0, .15, 0)), tgt: fl.clone() },
-      cap: S.season === 'bloom' ? ['Bunga', 'Empat kelopak merah-jingga dan satu kelopak “bendera” putih bergaris merah.']
-                              : ['Sisa bunga', 'Selepas musim berbunga, hanya beberapa karangan bunga yang masih bertahan.'] });
+      cap: S.season === 'bloom' ? [t('tour.flowers'), t('tour.flowers.d')] : [t('tour.lastFlowers'), t('tour.lastFlowers.d')] });
   }
   // 4. daun majemuk dari dekat
   const lf = big && world(clearSpot(creatureSpots.perch, a0 + 2.6, 1.4, -.2, grownSpot));
@@ -78,8 +77,7 @@ export function buildTour() {
     const o = outOf(lf), p = lf.clone().add(new V3(0, -.3, 0));
     shots.push({ dur: 7, from: { pos: p.clone().addScaledVector(o, 1.4).add(new V3(.3, .1, 0)), tgt: p.clone() },
       to: { pos: p.clone().addScaledVector(o, .9).add(new V3(-.3, .25, 0)), tgt: p.clone() },
-      cap: S.season === 'dry' ? ['Meranggas', 'Saat kemarau panjang, daun menguning lalu gugur untuk menghemat air.']
-                            : ['Daun majemuk', 'Satu daun berisi puluhan pasang sirip dengan anak daun kecil — lembut seperti bulu.'] });
+      cap: S.season === 'dry' ? [t('tour.leafFall'), t('tour.leafFall.d')] : [t('tour.leaves'), t('tour.leaves.d')] });
   }
   // 5. polong yang menggantung, dilihat agak dari bawah
   const pods = big ? podPositions() : [], pd = world(clearSpot(pods, a0 + 3.3, 1.6, -.95));
@@ -87,24 +85,24 @@ export function buildTour() {
     const o = outOf(pd), p = pd.clone().add(new V3(0, -.25, 0));
     shots.push({ dur: 7, from: { pos: p.clone().addScaledVector(o, 1.6).add(new V3(0, -.7, 0)), tgt: p.clone() },
       to: { pos: p.clone().addScaledVector(o, 1.1).add(new V3(.35, -.45, 0)), tgt: p.clone() },
-      cap: ['Polong biji', 'Pipih dan berkayu, 30–60 cm, berisi belasan hingga puluhan biji keras.'] });
+      cap: [t('tour.pods'), t('tour.pods.d')] });
   }
   // 6. di bawah naungan, dari dekat bangku menengadah ke tajuk
   if (big) shots.push({ dur: 9, from: { pos: new V3(5.6, 1.3, 4.6), tgt: new V3(2, canopy.bottom * sc + .2, 1.5) },
     to: { pos: new V3(5, 1.25, 3.8), tgt: new V3(-1.5, canopy.bottom * sc + 1.2, -.5) },
-    cap: ['Di bawah naungan', 'Cahaya menembus berbintik di sela-sela anak daun yang halus.'] });
+    cap: [t('tour.shade'), t('tour.shade.d')] });
   // 7. menyusuri tanah dekat batang
   const ga = a0 - .6, gs = Math.max(vs, .12);
   shots.push({ dur: 7, from: { pos: new V3(Math.cos(ga) * 3.6 * gs, .35 * gs, Math.sin(ga) * 3.6 * gs), tgt: new V3(0, .4 * gs, 0) },
     to: { pos: new V3(Math.cos(ga + .55) * 3.2 * gs, .3 * gs, Math.sin(ga + .55) * 3.2 * gs), tgt: new V3(0, .5 * gs, 0) },
-    cap: S.age < .7 ? ['Batang muda', 'Batangnya masih ramping; seiring bertambah usia ia menebal dan membentuk akar banir.']
-       : S.season === 'bloom' && S.age > .85 ? ['Hamparan kelopak', 'Kelopak dan bunga yang gugur menghampar merah di atas rumput.']
-       : S.season === 'dry' ? ['Serasah kemarau', 'Anak-anak daun kering menutupi tanah di bawah pohon.']
-       : ['Akar banir', 'Pangkal batang melebar dengan akar yang menonjol di permukaan tanah.'] });
+    cap: S.age < .7 ? [t('tour.youngTrunk'), t('tour.youngTrunk.d')]
+       : S.season === 'bloom' && S.age > .85 ? [t('tour.carpet'), t('tour.carpet.d')]
+       : S.season === 'dry' ? [t('tour.litter'), t('tour.litter.d')]
+       : [t('tour.roots'), t('tour.roots.d')] });
   // 8. penutup: dari atas tajuk naik dan menjauh
   shots.push({ dur: 10, wide: true, from: { pos: new V3(R * .25, top + 2.5 * vs, R * .3), tgt: new V3(0, top * .55, 0) },
     to: { pos: at(home, Math.max(R * 2.6, 1.2), top * 2.2), tgt: mid.clone() },
-    cap: ['Flamboyan', 'Tekan Esc kapan saja untuk kembali menjelajah sendiri.'] });
+    cap: [t('tour.end'), t('tour.end.d')] });
   return shots;
 }
 export const FADE = .6;

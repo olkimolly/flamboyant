@@ -6,6 +6,7 @@ import { lamp } from './ambience.js';
 import { audio } from './audio.js';
 import { hideCard, setInfo, setPanel, setRotate } from './ui.js';
 import { stopTour } from './tour.js';
+import { onLang, t } from './i18n.js';
 import { TIRE_R, riderEye, swing, swingVisible } from './swing.js';
 
 // ---------- Jalan-jalan ----------
@@ -19,6 +20,13 @@ export const walk = {
 const EYE_ADULT = 1.6, EYE_CHILD = 1.1, BODY_R = .28, AREA_R = 40;
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new V3();
 
+// petunjuk singkat sesuai keadaan (berjalan / berayun) dan bahasa
+function setWalkHint() {
+  const hint = $('walkHint');
+  hint.querySelector('.k-desk').textContent = t(swing.riding ? 'walk.ride.desk' : 'walk.hint.desk');
+  hint.querySelector('.k-touch').textContent = t(swing.riding ? 'walk.ride.touch' : 'walk.hint.touch');
+}
+onLang(setWalkHint);
 export function startWalk() {
   if (walk.on) return;
   if (S.touring) stopTour();
@@ -38,6 +46,7 @@ export function startWalk() {
   walk.on = true; S.walking = true;
   document.body.classList.add('walking');
   $('walkHud').hidden = false;
+  setWalkHint();
   const hint = $('walkHint'); hint.classList.remove('hide');
   clearTimeout(startWalk.t); startWalk.t = setTimeout(() => hint.classList.add('hide'), 8000);
 }
@@ -98,10 +107,7 @@ export function toggleRide() {
   }
   // petunjuk singkat sesuai keadaan (berjalan / berayun)
   const hint = $('walkHint');
-  hint.querySelector('.k-desk').textContent = swing.riding ? 'W / panah atas: mengayun lebih tinggi · S: mengerem · E: turun'
-    : 'W A S D / tombol panah untuk berjalan · Shift untuk berlari · seret untuk menoleh';
-  hint.querySelector('.k-touch').textContent = swing.riding ? 'Dorong joystick ke depan untuk mengayun, ke belakang untuk mengerem'
-    : 'Geser joystick untuk berjalan · seret layar untuk menoleh';
+  setWalkHint();
   hint.classList.remove('hide'); clearTimeout(startWalk.t); startWalk.t = setTimeout(() => hint.classList.add('hide'), 7000);
 }
 
@@ -123,7 +129,7 @@ export function updateWalk(dt) {
   const k = walk.keys;
   const btn = $('walkSwing'), showBtn = swing.riding || nearSwing();
   if (btn.hidden === showBtn) btn.hidden = !showBtn;
-  if (showBtn) btn.firstChild.textContent = swing.riding ? 'Turun ayunan' : 'Naik ayunan';
+  if (showBtn) btn.firstChild.textContent = t(swing.riding ? 'swing.off' : 'swing.on');
   if (swing.riding) {
     if (!swingVisible()) { swing.riding = false; return true; }
     // maju = mengayun (menambah tenaga searah gerakan), mundur = mengerem

@@ -1,6 +1,7 @@
 // Titik masuk: memuat semua modul berurutan, membaca keadaan dari URL, lalu menjalankan putaran animasi.
 import * as THREE from 'three';
 import './core.js';
+import './i18n.js';
 import './textures.js';
 import './sky.js';
 import './ground.js';

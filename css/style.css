@@ -14,6 +14,15 @@ canvas#c:active { cursor: grabbing; }
 .brand h1 { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 36px; margin: 0;
   letter-spacing: .01em; text-shadow: 0 2px 14px rgba(0,0,0,.35); }
 .brand p { margin: 4px 0 0; color: var(--muted); font-size: 14px; text-shadow: 0 1px 8px rgba(0,0,0,.45); }
+/* dua bahasa: blok isi panel info yang bukan bahasa aktif disembunyikan */
+html[lang="en"] [data-lang="id"], html[lang="id"] [data-lang="en"] { display: none !important; }
+/* tombol bahasa kecil di bawah judul */
+.lang-switch { display: inline-flex; margin-top: 8px; pointer-events: auto; background: var(--glass); border: 1px solid var(--line);
+  border-radius: 999px; padding: 2px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.lang-switch button { font: inherit; font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--muted); background: transparent;
+  border: 0; border-radius: 999px; padding: 4px 9px; cursor: pointer; min-height: 0; }
+.lang-switch button.on { background: var(--accent); color: var(--text); }
+.lang-switch button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 
 #hint { position: fixed; top: 26px; right: 20px; font-size: 13px; color: var(--muted);
   background: var(--glass); border: 1px solid var(--line); padding: 8px 14px; border-radius: 999px;
@@ -193,7 +202,7 @@ button, a, input, select { touch-action: manipulation; -webkit-tap-highlight-col
   .brand h1 { font-size: 28px; }
   body.sheet-open .brand, body.sheet-open #hint { opacity: 0; }
   /* petunjuk gerakan sentuh: kecil di bawah judul, hilang sendiri */
-  #hint { top: calc(84px + env(safe-area-inset-top)); left: 16px; right: auto; max-width: calc(100vw - 32px);
+  #hint { top: calc(118px + env(safe-area-inset-top)); left: 16px; right: auto; max-width: calc(100vw - 32px);
     font-size: 12px; padding: 6px 12px; box-sizing: border-box; }
   .sep { display: none; }
   /* bar utama selebar layar, 3 baris rapi:

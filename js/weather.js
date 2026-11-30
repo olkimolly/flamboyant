@@ -1,6 +1,7 @@
 // Cuaca hujan (butiran, percikan, permukaan basah) dan time-lapse.
 import * as THREE from 'three';
 import { $, S, V3, camera, canopy, isMobile, scene, setOn, timeIn, timeOut } from './core.js';
+import { onLang, t } from './i18n.js';
 import { WEATHER, rainAmount, setTime, skyU, timeHour, timeLabel } from './sky.js';
 import { ground, timeU, wetU } from './ground.js';
 import { grass, windU } from './wind.js';
@@ -132,7 +133,7 @@ export function autoWeather(h) {
 export function setTimelapse(on) {
   timelapse.on = on;
   setOn($('btnPlay'), on);
-  $('btnPlay').setAttribute('aria-label', on ? 'Hentikan time-lapse' : 'Jalankan time-lapse');
+  $('btnPlay').setAttribute('aria-label', t(on ? 'play.stop' : 'play.start'));
 }
 
 export function updateTimelapse(dt) {
@@ -149,3 +150,4 @@ export function updateTimelapse(dt) {
   timeIn.value = h; timeOut.textContent = timeLabel(h);
   if (timelapse.mode === 'year') autoWeather(h);
 }
+onLang(() => $('btnPlay').setAttribute('aria-label', t(timelapse.on ? 'play.stop' : 'play.start')));

@@ -1,6 +1,7 @@
 // Simulasi pertumbuhan: usia pohon 0 (kecambah) → 1 (dewasa), animasi "Tumbuhkan", kamera ikut menyesuaikan.
 import * as THREE from 'three';
 import { S, TAU, camera, controls, growU, scene, treeGroup } from './core.js';
+import { t } from './i18n.js';
 import { canvasTex, makeCanvas } from './textures.js';
 import { soil } from './ground.js';
 import { syncLeaf3D } from './leaves3d.js';
@@ -12,15 +13,10 @@ import { computeCanopyLight, growthScale, treeLight, trunkInfo, updateCounts } f
 // sendiri (lihat tree.js); shader menampilkan hanya bagian yang sudah tumbuh pada usia saat ini.
 // Di sini: ukuran keseluruhan pohon, jumlah guguran, cahaya di dalam tajuk, dan kamera.
 // Usia di sini adalah skala simulasi, bukan tahun: di alam, flamboyan butuh bertahun-tahun untuk dewasa.
-export const STAGES = [
-  [.025, 'Biji', 'Biji keras di atas tanah. Setelah menyerap air, biji membengkak dan kulitnya merekah.'],
-  [.07, 'Kecambah', 'Biji baru berkecambah: batang kecil dengan daun pertama.'],
-  [.2, 'Semai', 'Bibit muda: batang ramping dengan beberapa daun majemuk.'],
-  [.48, 'Pohon muda', 'Batang memanjang dan mulai bercabang; daun tumbuh di sepanjang cabang.'],
-  [.85, 'Remaja', 'Tajuk payung terbentuk; bunga pertama muncul, lalu polong.'],
-  [2, 'Dewasa', 'Pohon dewasa: tajuk lebar, berbunga lebat setiap musim.'],
-];
-export const stageOf = a => STAGES.find(s => a < s[0]);
+// [batas usia, kunci teks] — nama & keterangan tiap tahap ada di i18n.js (stage.<kunci> & stage.<kunci>.d)
+export const STAGES = [[.025, 'seed'], [.07, 'sprout'], [.2, 'seedling'], [.48, 'sapling'], [.85, 'young'], [2, 'mature']];
+// → [batas, nama, keterangan] dalam bahasa aktif
+export const stageOf = a => { const s = STAGES.find(x => a < x[0]); return [s[0], t('stage.' + s[1]), t('stage.' + s[1] + '.d')]; };
 // Seberapa besar pohon tampak (untuk kamera): ukuran keseluruhan × porsi tajuk yang sudah terbentuk.
 export const viewScale = a => growthScale(a) * Math.max(.02, Math.min(1, a / .65));
 
