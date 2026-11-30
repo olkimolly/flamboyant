@@ -42,17 +42,23 @@ export const post = (() => {
         vec3 dx = abs(pr.z - p.z) < abs(p.z - pl.z) ? pr - p : p - pl;
         vec3 dy = abs(pu.z - p.z) < abs(p.z - pd.z) ? pu - p : p - pd;
         vec3 n = normalize(cross(dx, dy));
-        float rPix = min(radius * proj[1][1] * .5 * res.y / -p.z, 90.);
+        // Dari dekat, daun & bunga yang bertumpuk (ditambah daun yang memudar bertitik-titik) membuat AO
+        // berbintik gelap yang ikut bergoyang tertiup angin. Maka jari-jari AO mengecil untuk benda dekat,
+        // dan AO memudar habis di dekat kamera (daun dekat sudah punya bayangan tajuk sendiri).
+        float rad = radius * clamp(-p.z / 6., .3, 1.);
+        float nearFade = smoothstep(1.5, 4.5, -p.z);
+        if (nearFade <= 0.) { gl_FragColor = vec4(1., -p.z, 0., 1.); return; }
+        float rPix = min(rad * proj[1][1] * .5 * res.y / -p.z, 60.);
         float ang = ign(gl_FragCoord.xy) * 6.2831853, sum = 0.;
         const int N = 14;
         for (int i = 0; i < N; i++) {
           float t = (float(i) + .5) / float(N), a = ang + float(i) * 2.3999632;
           vec3 v = viewPos(vUv + vec2(cos(a), sin(a)) * sqrt(t) * rPix * px) - p;
-          float vv = dot(v, v), f = max(radius * radius - vv, 0.);
-          sum += f * f * f * max((dot(v, n) - bias) / (.01 + vv), 0.);
+          float vv = dot(v, v), f = max(rad * rad - vv, 0.);
+          sum += f * f * f * max((dot(v, n) - bias * rad / radius) / (.01 * rad / radius + vv), 0.);
         }
-        float ao = clamp(1. - sum * intensity * 5. / (pow(radius, 6.) * float(N)), 0., 1.);
-        gl_FragColor = vec4(ao, -p.z, 0., 1.);
+        float ao = clamp(1. - sum * intensity * 5. / (pow(rad, 6.) * float(N)), 0., 1.);
+        gl_FragColor = vec4(mix(1., ao, nearFade), -p.z, 0., 1.);
       }`,
   });
   const compMat = new THREE.ShaderMaterial({
