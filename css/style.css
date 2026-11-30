@@ -95,6 +95,8 @@ body.walking canvas#c { cursor: crosshair; }
 .panel .row.grow label { white-space: nowrap; }
 .panel .row.grow input[type=range] { width: 88px; }
 .panel .mini { padding: 7px; background: rgba(255,255,255,.1); }
+.panel .pill { background: rgba(255,255,255,.1); padding: 7px 14px 7px 11px; }
+.panel .pill svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .panel .mini.on { background: var(--accent); }
 .panel .mini svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .panel select { font: inherit; font-size: 12px; font-weight: 500; color: var(--text); background: rgba(255,255,255,.1);
@@ -203,7 +205,7 @@ button, a, input, select { touch-action: manipulation; -webkit-tap-highlight-col
   .bar .time input { width: auto; flex: 1; min-width: 0; }
   .bar .seg { grid-column: 1 / -1; }
   .bar .seg button { flex: 1; min-height: 40px; font-size: 13px; padding: 6px 4px; }
-  #btnTour, #btnWalk, #btnInfo, #btnSound, #btnShot, #btnSettings { flex-direction: column; gap: 3px; padding: 6px 2px 5px; border-radius: 14px; }
+  #btnTour, #btnWalk, #btnFx, #btnSound, #btnShot, #btnSettings { flex-direction: column; gap: 3px; padding: 6px 2px 5px; border-radius: 14px; }
   .bar .lbl-s { display: block; font-size: 10.5px; line-height: 1; color: var(--muted); }
   .walk-top button { padding: 9px 13px; font-size: 12.5px; }
   .bar button.on .lbl-s { color: var(--text); }

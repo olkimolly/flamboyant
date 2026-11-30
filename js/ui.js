@@ -126,7 +126,8 @@ export function setInfo(open, sectionId) {
   if (open && sectionId) requestAnimationFrame(() => showSection(sectionId));
 }
 btnInfo.onclick = () => setInfo(info.hidden);
-$('btnInfoClose').onclick = () => { setInfo(false); btnInfo.focus(); };
+// tombol Info ada di dalam panel pengaturan (yang tertutup saat info dibuka), jadi fokus kembali ke tombol Pengaturan
+$('btnInfoClose').onclick = () => { setInfo(false); btnSettings.focus(); };
 // daftar isi menggulir di dalam panel saja (tanpa mengubah # di URL yang menyimpan keadaan tampilan)
 info.querySelectorAll('.toc a').forEach(a => a.onclick = e => { e.preventDefault(); showSection(a.getAttribute('href').slice(1)); });
 
@@ -170,7 +171,7 @@ $('cardMore').onclick = () => { const s = cardSection; hideCard(); setInfo(true,
 addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (!card.hidden) hideCard();
-  else if (!info.hidden) { setInfo(false); btnInfo.focus(); }
+  else if (!info.hidden) { setInfo(false); btnSettings.focus(); }
 });
 export const raycaster = new THREE.Raycaster(), _ndc = new THREE.Vector2();
 export let downAt = null;

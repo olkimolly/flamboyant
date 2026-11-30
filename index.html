@@ -72,8 +72,8 @@
   <button id="btnWalk" title="Jalan-jalan di bawah pohon (sudut pandang orang pertama)" aria-label="Jalan-jalan">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="M11 21l2-6-2-3 1-4 3 3 3 1"/><path d="M12 8L8 10l-1 4"/><path d="M13 15l3 6"/></svg><span class="lbl">Jalan</span><span class="lbl-s" aria-hidden="true">Jalan</span>
   </button>
-  <button id="btnInfo" aria-expanded="false" aria-controls="info" title="Tentang pohon flamboyan" aria-label="Info pohon">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></svg><span class="lbl">Info</span><span class="lbl-s" aria-hidden="true">Info</span>
+  <button id="btnFx" class="on" aria-pressed="true" title="Efek kamera: bayangan halus, latar kabur saat melihat dari dekat, pendar cahaya" aria-label="Efek kamera">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8z"/><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg><span class="lbl">Efek kamera</span><span class="lbl-s" aria-hidden="true">Efek</span>
   </button>
   <button id="btnSound" aria-pressed="false" title="Suara alam: angin, kicau burung, jangkrik" aria-label="Suara alam">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg><span class="lbl">Suara</span><span class="lbl-s" aria-hidden="true">Suara</span>
@@ -233,6 +233,11 @@
 <!-- Panel pengaturan: muncul di atas bar saat tombol Pengaturan ditekan -->
 <div id="panel" class="panel" role="dialog" aria-label="Pengaturan" hidden>
   <div class="panel-head"><h2>Pengaturan</h2><button id="btnClose" class="x" aria-label="Tutup pengaturan">×</button></div>
+  <div class="row"><span>Tentang pohon flamboyan</span>
+    <button id="btnInfo" class="pill" aria-expanded="false" aria-controls="info">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></svg>Info pohon
+    </button>
+  </div>
   <div class="row grow"><label for="age">Usia pohon</label>
     <button id="btnGrow" class="mini" aria-pressed="false" aria-label="Tumbuhkan dari biji" title="Tumbuhkan dari biji hingga dewasa">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-play" d="M8 5l11 7-11 7z"/><path class="ic-pause" d="M8 5v14M16 5v14"/></svg>
@@ -258,7 +263,6 @@
   <div class="row"><span id="lblPetals">Guguran kelopak/daun</span><button id="btnPetals" class="switch on" aria-pressed="true" aria-labelledby="lblPetals"></button></div>
   <div class="row"><span id="lblLife">Kupu-kupu, burung &amp; kunang-kunang</span><button id="btnLife" class="switch on" aria-pressed="true" aria-labelledby="lblLife"></button></div>
   <div class="row"><label for="vol">Volume suara</label><input id="vol" type="range" min="0" max="1" step="0.01" value="0.6"></div>
-  <div class="row"><span id="lblFx">Efek kamera</span><button id="btnFx" class="switch on" aria-pressed="true" aria-labelledby="lblFx"></button></div>
   <div class="row"><label for="quality">Kualitas grafis</label>
     <select id="quality">
       <option value="auto">Otomatis</option>
