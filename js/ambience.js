@@ -1,42 +1,37 @@
-// Suasana: lampu taman yang menyala saat gelap (dengan cahaya hangat, pendar, dan ngengat yang berputar).
+// Suasana: lampu taman bola yang menyala saat gelap (dengan cahaya hangat, pendar, dan ngengat yang berputar).
 import * as THREE from 'three';
 import { S, TAU, scene } from './core.js';
 import { canvasTex, makeCanvas } from './textures.js';
 import { rainAmount, skyU } from './sky.js';
 
 // ---------- Lampu taman ----------
-// Tiang besi klasik ±3 m di samping bangku. Menyala otomatis saat matahari terbenam (atau saat hujan
-// lebat membuat sore gelap), dengan kedip singkat seperti lampu yang baru dinyalakan, lalu cahayanya
-// stabil. Cahaya titik hangat menerangi bangku, rumput, batang, dan sisi bawah tajuk.
-const metal = new THREE.MeshStandardMaterial({ color: 0x1d2420, roughness: .45, metalness: .7 });
-const glassMat = new THREE.MeshStandardMaterial({ color: 0x2a2620, emissive: 0xffc27a, emissiveIntensity: 0, roughness: .15,
-  transparent: true, opacity: .9 });
+// Lampu taman bola: tiang hitam ramping ±1 m tertancap di rumput, dudukan hitam, dan bola kaca susu putih
+// (±25 cm). Menyala otomatis saat matahari terbenam (atau saat hujan lebat membuat sore gelap), dengan
+// kedip singkat seperti lampu yang baru dinyalakan, lalu cahayanya stabil: bola berpendar hangat dan
+// menerangi rumput, kelopak gugur, dan bangku di sekitarnya.
+const blackMat = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: .5, metalness: .25 });
+const globeMat = new THREE.MeshStandardMaterial({ color: 0xf3f0ea, emissive: 0xffe0b4, emissiveIntensity: 0, roughness: .32 });
+export const GLOBE_Y = 1.07;
 export const lamp = new THREE.Group();
 {
-  const part = (geo, mat, y, rotY = 0) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.rotation.y = rotY; m.castShadow = true; m.receiveShadow = true; lamp.add(m); return m; };
-  part(new THREE.CylinderGeometry(.13, .17, .28, 16), metal, .14);                  // alas
-  part(new THREE.CylinderGeometry(.075, .1, .22, 16), metal, .39);                   // leher alas
-  part(new THREE.CylinderGeometry(.04, .05, 2.45, 12), metal, 1.7);                  // tiang
-  part(new THREE.SphereGeometry(.065, 14, 10), metal, 2.92);                         // sambungan kepala
-  part(new THREE.CylinderGeometry(.16, .1, .06, 4), metal, 2.98, Math.PI / 4);       // dudukan lentera
-  part(new THREE.CylinderGeometry(.15, .1, .34, 4, 1, true), glassMat, 3.18, Math.PI / 4); // kaca lentera (meruncing ke bawah)
-  part(new THREE.ConeGeometry(.24, .2, 4), metal, 3.45, Math.PI / 4);                // atap
-  part(new THREE.SphereGeometry(.035, 10, 8), metal, 3.58);                          // ujung atap
-  for (let i = 0; i < 4; i++) {                                                     // rangka kaca
-    const a = i / 4 * TAU + Math.PI / 4, b = new THREE.Mesh(new THREE.BoxGeometry(.014, .36, .014), metal);
-    b.position.set(Math.cos(a) * .125, 3.18, Math.sin(a) * .125); b.rotation.z = Math.cos(a) * .14; b.rotation.x = -Math.sin(a) * .14;
-    lamp.add(b);
-  }
+  const part = (geo, mat, y) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.castShadow = true; m.receiveShadow = true; lamp.add(m); return m; };
+  part(new THREE.CylinderGeometry(.03, .045, .06, 14), blackMat, .03);              // pangkal yang tertancap
+  part(new THREE.CylinderGeometry(.021, .025, .88, 14), blackMat, .5);              // tiang
+  part(new THREE.CylinderGeometry(.034, .026, .04, 16), blackMat, .955);            // leher
+  part(new THREE.CylinderGeometry(.068, .048, .05, 20), blackMat, .99);             // dudukan bola
+  part(new THREE.TorusGeometry(.066, .006, 6, 24).rotateX(Math.PI / 2), blackMat, 1.013); // bibir dudukan
+  const globe = part(new THREE.SphereGeometry(.125, 32, 20), globeMat, GLOBE_Y);
+  globe.castShadow = false;                                                         // cahaya ada di dalamnya
 }
 // di samping ujung kanan bangku, agak ke belakang
 lamp.position.set(5.95, 0, 3.6);
 scene.add(lamp);
 
-export const lampLight = new THREE.PointLight(0xffb873, 0, 18, 2);
-lampLight.position.set(5.95, 3.15, 3.6);
+export const lampLight = new THREE.PointLight(0xffc48a, 0, 12, 2);
+lampLight.position.set(5.95, GLOBE_Y, 3.6);
 scene.add(lampLight);
 
-// pendar di sekitar lentera (tetap terlihat walau efek bloom mati)
+// pendar di sekitar bola lampu (tetap terlihat walau efek bloom mati)
 function glowTexture() {
   const [c, g] = makeCanvas(128, 128), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   gr.addColorStop(0, 'rgba(255,214,150,1)'); gr.addColorStop(.18, 'rgba(255,190,110,.55)');
@@ -46,10 +41,10 @@ function glowTexture() {
 }
 const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), blending: THREE.AdditiveBlending,
   depthWrite: false, transparent: true, opacity: 0, fog: false }));
-glow.position.copy(lampLight.position); glow.scale.setScalar(1.6);
+glow.position.copy(lampLight.position); glow.scale.setScalar(.9);
 scene.add(glow);
 
-// ngengat kecil yang berputar tak beraturan di sekitar lentera (tidak saat hujan)
+// ngengat kecil yang berputar tak beraturan di sekitar bola lampu (tidak saat hujan)
 const MOTHS = 9;
 const mothGeo = new THREE.BufferGeometry();
 mothGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(MOTHS * 3), 3));
@@ -57,7 +52,7 @@ const moths = new THREE.Points(mothGeo, new THREE.PointsMaterial({ color: 0xfff0
   transparent: true, opacity: 0, depthWrite: false }));
 moths.frustumCulled = false;
 scene.add(moths);
-const mothSeed = Array.from({ length: MOTHS }, () => [Math.random() * 100, .18 + Math.random() * .35, .6 + Math.random() * 1.4]);
+const mothSeed = Array.from({ length: MOTHS }, () => [Math.random() * 100, .16 + Math.random() * .25, .6 + Math.random() * 1.4]);
 
 const lampState = { level: 0, on: false, since: 0 };
 export function updateAmbience(dt, t) {
@@ -72,11 +67,11 @@ export function updateAmbience(dt, t) {
     lampState.level = Math.min(1, lampState.level + dt * 1.2) * flick;
   } else lampState.level = Math.max(0, lampState.level - dt * 1.5);
   const L = lampState.level * (.97 + .03 * Math.sin(t * 13.1) * Math.sin(t * 7.3)); // dengung halus
-  lampLight.intensity = L * 16;
+  lampLight.intensity = L * 4.5;
   // lampu tetap ada (intensitas 0 saat mati): mengubah jumlah lampu membuat semua shader dikompilasi ulang
-  glassMat.emissiveIntensity = L * 3.2;
+  globeMat.emissiveIntensity = L * 2.6;
   glow.material.opacity = L * (.85 + .3 * ov);        // saat hujan/kabut pendarnya lebih lebar
-  glow.scale.setScalar(1.5 + ov * 1.2);
+  glow.scale.setScalar(.85 + ov * .7);
   // ngengat
   const mo = L * (1 - rainAmount()) * (S.creaturesOn ? 1 : 0);
   moths.material.opacity = mo;
@@ -86,7 +81,7 @@ export function updateAmbience(dt, t) {
     mothSeed.forEach(([sd, r, sp], i) => {
       const a = t * sp * 2.2 + sd, wob = Math.sin(t * 9 + sd * 3) * .05;
       p[i * 3] = c.x + Math.cos(a) * (r + wob) + Math.sin(t * 5.3 + sd) * .04;
-      p[i * 3 + 1] = c.y - .05 + Math.sin(t * sp * 3.1 + sd * 2) * .22;
+      p[i * 3 + 1] = c.y + .05 + Math.sin(t * sp * 3.1 + sd * 2) * .16;
       p[i * 3 + 2] = c.z + Math.sin(a * 1.3) * (r + wob);
     });
     mothGeo.attributes.position.needsUpdate = true;
