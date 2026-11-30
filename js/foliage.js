@@ -10,7 +10,44 @@ import { addTreeWind } from './wind.js';
 // ---------- Pohon flamboyan prosedural ----------
 export const barkTex = barkTexture();
 export const barkMat = new THREE.MeshStandardMaterial({ map: barkTex, bumpMap: barkTex, bumpScale: 3, roughness: .92, vertexColors: true, color: 0xcfcbc6 });
-barkMat.onBeforeCompile = sh => addTreeWind(sh, 'mesh', true);
+// Lumut tipis di pangkal batang & akar (lebih banyak di sisi teduh-lembap) dan di sisi atas dahan besar,
+// plus bercak lumut kerak keabuan. Polanya dari noise 3D di ruang pohon (ikut pohon, tidak bergeser),
+// hanya pada pohon yang sudah tua, dan menguning-cokelat saat kemarau.
+const MOSS_GLSL = `
+float mHash(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float mNoise(vec3 x) {
+  vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(mHash(i), mHash(i + vec3(1, 0, 0)), f.x), mix(mHash(i + vec3(0, 1, 0)), mHash(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(mHash(i + vec3(0, 0, 1)), mHash(i + vec3(1, 0, 1)), f.x), mix(mHash(i + vec3(0, 1, 1)), mHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+`;
+barkMat.onBeforeCompile = sh => {
+  addTreeWind(sh, 'mesh', true);
+  sh.uniforms.uDry = seasonU.uDry;
+  sh.vertexShader = 'varying vec3 vMossP; varying vec3 vMossN;\n' + sh.vertexShader.replace('#include <project_vertex>',
+    '#include <project_vertex>\n vMossP = transformed; vMossN = objectNormal;');
+  sh.fragmentShader = 'uniform float uAge; uniform float uDry; varying vec3 vMossP; varying vec3 vMossN;\n' + MOSS_GLSL
+    + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      { vec3 N = normalize(vMossN);
+        // oktaf noise diputar satu sama lain agar tidak tampak kotak-kotak
+        vec3 q = vMossP, q2 = mat3(.8, .36, -.48, -.6, .48, -.64, 0., .8, .6) * q;
+        float n1 = mNoise(q * 2.3) * .6 + mNoise(q2 * 4.9 + 1.7) * .4;
+        float n2 = mNoise(q2 * 7.1 + 3.1) * .6 + mNoise(q * 13.3 + 5.) * .4;
+        float n3 = mNoise(q * 21. + 7.7) * .5 + mNoise(q2 * 37. + 2.2) * .5;
+        float shadeSide = dot(normalize(N.xz + 1e-4), normalize(vec2(-.62, -.78))) * .5 + .5;   // sisi teduh-lembap
+        float base = 1. - smoothstep(.5, 3., vMossP.y);                                          // pangkal & akar
+        float limbTop = smoothstep(.45, .85, N.y) * smoothstep(1.4, 2.6, vMossP.y) * (1. - smoothstep(3.6, 5.2, vMossP.y));
+        float m = (base * (.45 + .75 * shadeSide) + limbTop * .8) * smoothstep(.3, .72, n1 * .7 + n2 * .3 + .1);
+        m = min(m, 1.);
+        m *= smoothstep(.55, .95, uAge);
+        float lum = dot(diffuseColor.rgb, vec3(.3, .59, .11));
+        vec3 moss = mix(vec3(.13, .19, .05), vec3(.27, .34, .1), n3) * (.75 + .9 * lum);
+        moss = mix(moss, vec3(.3, .26, .14) * (.8 + .6 * lum), uDry * .7);                     // kemarau: menguning
+        diffuseColor.rgb = mix(diffuseColor.rgb, moss, m * .9);
+        // lumut kerak: bercak kecil keabuan-hijau pucat di batang
+        float li = smoothstep(.62, .78, n3 * .55 + n2 * .45) * (1. - smoothstep(4., 6., vMossP.y)) * smoothstep(.6, 1., uAge) * (1. - m);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.58, .61, .52) * (.85 + .3 * n1) * (.7 + .6 * lum), li * .3); }`);
+};
 
 export const foliageU = { uCenter: { value: new V3(0, 3, 0) }, uAxes: { value: new V3(8, 4.5, 8) } };
 

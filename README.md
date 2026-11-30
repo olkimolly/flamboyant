@@ -45,6 +45,7 @@ Bila memakai addon baru, salin juga file addon itu beserta file yang diimpornya.
 | `tree.js` | pembentukan pohon prosedural, cahaya di dalam tajuk, musim |
 | `creatures.js` | kupu-kupu, burung, kunang-kunang |
 | `weather.js` | hujan (butiran, percikan, permukaan basah) & time-lapse |
+| `ambience.js` | suasana: lampu taman yang menyala saat gelap, pendar & ngengat |
 | `audio.js` | suara alam yang disintesis (Web Audio) |
 | `camera.js` | sudut kamera awal & animasi reset |
 | `growth.js` | simulasi pertumbuhan: usia pohon, ukuran, kamera yang mengikuti, animasi "Tumbuhkan" |

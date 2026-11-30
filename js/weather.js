@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { $, S, V3, camera, canopy, isMobile, scene, setOn, timeIn, timeOut } from './core.js';
 import { WEATHER, rainAmount, setTime, skyU, timeHour, timeLabel } from './sky.js';
-import { ground, timeU } from './ground.js';
+import { ground, timeU, wetU } from './ground.js';
 import { grass, windU } from './wind.js';
 import { barkMat, flower3DMat, flowerMats, leafMats, podMat } from './foliage.js';
 import { leaf3DMat } from './leaves3d.js';
@@ -85,6 +85,7 @@ scene.add(splash);
 // Permukaan basah: kulit batang, tanah, rumput, daun & polong jadi lebih gelap dan mengilap.
 export const wetBase = new Map();
 export function applyWet(w) {
+  wetU.uWet.value = w; // tanah gundul & genangan (shader tanah)
   const mats = [barkMat, ground.material, grass.material, podMat, leaf3DMat, flower3DMat, ...flowerMats, ...leafMats];
   for (const m of mats) {
     if (!wetBase.has(m)) wetBase.set(m, { r: m.roughness, c: m.color.clone() });
@@ -103,6 +104,7 @@ export function updateWeather(dt) {
   const r = rainAmount();
   rain.visible = splash.visible = r > .01;
   rainU.uAmt.value = r;
+  wetU.uRain.value = r;
   rainU.uCam.value.copy(camera.position);
   rainU.uWind.value.copy(windU.uWindDir.value).multiplyScalar(1 + windU.uWindStr.value * 7);
   rainU.uColor.value.copy(skyU.horizon.value).multiplyScalar(1.4).addScalar(.06);

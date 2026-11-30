@@ -151,6 +151,22 @@ export function buildTree(seed) {
     }
     if (depth >= MAX_DEPTH) return;
     const childAt = t => born + dur * (.3 + .6 * t) + G(0, .015);
+    // Bekas cabang patah: tunggul pendek di batang & dahan besar, ujungnya kayu terbuka yang lebih terang.
+    // Muncul saat pohon sudah cukup tua. Memakai angka acak pertumbuhan (G), jadi bentuk pohon tidak berubah.
+    if (depth <= 2) {
+      const nS = depth === 0 ? 2 + (grand() < .5 ? 1 : 0) : grand() < (depth === 1 ? .6 : .3) ? 1 : 0;
+      for (let k = 0; k < nS; k++) {
+        const t = G(depth === 0 ? .35 : .25, .8), P = curve.getPointAt(t), tan = curve.getTangentAt(t).normalize();
+        const rpt = rad + (rEnd - rad) * t, sr = rpt * G(.26, .4);
+        const sd = rotateAway(tan, G(.9, 1.35), grand() * TAU); sd.y = Math.max(sd.y, -.2); sd.normalize();
+        const e = P.clone().addScaledVector(sd, rpt + G(.12, .32));
+        const sg = tubeGeo(new THREE.CatmullRomCurve3([P, P.clone().lerp(e, .5), e]), sr, sr * .85, 5, 8,
+          { flare: .6, flareLen: sr * 2.5, cap: true, ao: .2, aoStart: rpt * .8, noise: .05, phase: grand() * TAU });
+        const col = sg.attributes.color.array, nv = col.length / 3;
+        for (let i = nv - 18; i < nv; i++) { col[i * 3] *= 1.9; col[i * 3 + 1] *= 1.75; col[i * 3 + 2] *= 1.5; } // kayu terbuka
+        geos.push(lifeTag(sg, P, Math.max(childAt(t), G(.5, .75)), .06));
+      }
+    }
 
     const endDir = curve.getTangentAt(1).normalize();
     const out = new V3(end.x, 0, end.z);
