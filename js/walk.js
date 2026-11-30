@@ -6,6 +6,7 @@ import { lamp } from './ambience.js';
 import { audio } from './audio.js';
 import { hideCard, setInfo, setPanel, setRotate } from './ui.js';
 import { stopTour } from './tour.js';
+import { TIRE_R, riderEye, swing, swingVisible } from './swing.js';
 
 // ---------- Jalan-jalan ----------
 // Kamera setinggi mata (dewasa 1,6 m atau anak-anak 1,1 m) yang bisa berjalan di rumput: maju/mundur/geser,
@@ -43,6 +44,7 @@ export function startWalk() {
 export function stopWalk() {
   if (!walk.on) return;
   walk.on = false; S.walking = false; walk.keys.clear(); resetJoy();
+  swing.riding = false; $('walkSwing').hidden = true;
   document.body.classList.remove('walking');
   $('walkHud').hidden = true;
   const s = walk.saved;
@@ -73,8 +75,34 @@ function collide(p) {
     bz -= .07;
     p.x = bench.position.x + bx * c + bz * s; p.z = bench.position.z - bx * s + bz * c;
   }
+  if (swingVisible() && !swing.riding) { // ban ayunan
+    const tx = p.x - swing.tire.x, tz = p.z - swing.tire.z, tl = Math.hypot(tx, tz), rS = TIRE_R * .85 + BODY_R;
+    if (tl < rS) { p.x = swing.tire.x + tx / Math.max(tl, 1e-4) * rS; p.z = swing.tire.z + tz / Math.max(tl, 1e-4) * rS; }
+  }
   l = Math.hypot(p.x, p.z);
   if (l > AREA_R) { p.x *= AREA_R / l; p.z *= AREA_R / l; }
+}
+
+// Naik / turun ayunan (tombol E atau tombol di layar saat berada di dekat ayunan)
+const nearSwing = () => swingVisible() && Math.hypot(walk.pos.x - swing.tire.x, walk.pos.z - swing.tire.z) < 1.5;
+export function toggleRide() {
+  if (!walk.on) return;
+  walk.from = { pos: camera.position.clone(), q: camera.quaternion.clone() }; walk.blend = 0;
+  if (swing.riding) { // turun: berdiri di belakang ayunan, menghadap arah yang sama
+    swing.riding = false; swing.pump = 0; swing.brake = false;
+    walk.pos.set(swing.tire.x - swing.dir.x * .9, 0, swing.tire.z - swing.dir.z * .9);
+    collide(walk.pos); walk.vel.set(0, 0, 0);
+  } else if (nearSwing()) { // naik: menghadap arah ayunan
+    swing.riding = true;
+    walk.yaw = Math.atan2(-swing.dir.x, -swing.dir.z); walk.pitch = .05;
+  }
+  // petunjuk singkat sesuai keadaan (berjalan / berayun)
+  const hint = $('walkHint');
+  hint.querySelector('.k-desk').textContent = swing.riding ? 'W / panah atas: mengayun lebih tinggi · S: mengerem · E: turun'
+    : 'W A S D / tombol panah untuk berjalan · Shift untuk berlari · seret untuk menoleh';
+  hint.querySelector('.k-touch').textContent = swing.riding ? 'Dorong joystick ke depan untuk mengayun, ke belakang untuk mengerem'
+    : 'Geser joystick untuk berjalan · seret layar untuk menoleh';
+  hint.classList.remove('hide'); clearTimeout(startWalk.t); startWalk.t = setTimeout(() => hint.classList.add('hide'), 7000);
 }
 
 // bunyi langkah: desir rumput atau langkah empuk di tanah (lebih "basah" setelah hujan)
@@ -93,6 +121,24 @@ function footstep(onSoil) {
 export function updateWalk(dt) {
   if (!walk.on) return false;
   const k = walk.keys;
+  const btn = $('walkSwing'), showBtn = swing.riding || nearSwing();
+  if (btn.hidden === showBtn) btn.hidden = !showBtn;
+  if (showBtn) btn.firstChild.textContent = swing.riding ? 'Turun ayunan' : 'Naik ayunan';
+  if (swing.riding) {
+    if (!swingVisible()) { swing.riding = false; return true; }
+    // maju = mengayun (menambah tenaga searah gerakan), mundur = mengerem
+    const push = (k.has('w') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0) - walk.joy.y;
+    swing.pump = Math.max(0, Math.min(1, push)); swing.brake = push < -.3;
+    walk.eye += ((walk.child ? EYE_CHILD : EYE_ADULT) - walk.eye) * Math.min(1, dt * 4);
+    riderEye(_p, walk.child);
+    _q.setFromEuler(_e.set(walk.pitch, walk.yaw, 0, 'YXZ'));
+    if (walk.blend < 1) {
+      walk.blend = Math.min(1, walk.blend + dt / .8);
+      const e = walk.blend * walk.blend * (3 - 2 * walk.blend);
+      camera.position.lerpVectors(walk.from.pos, _p, e); camera.quaternion.slerpQuaternions(walk.from.q, _q, e);
+    } else { camera.position.copy(_p); camera.quaternion.copy(_q); }
+    return true;
+  }
   let f = (k.has('w') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0) - walk.joy.y;
   let r = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0) + walk.joy.x;
   const len = Math.hypot(f, r); if (len > 1) { f /= len; r /= len; }
@@ -126,6 +172,7 @@ const typing = () => /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagNam
 addEventListener('keydown', e => {
   if (!walk.on || typing()) return;
   if (e.key === 'Escape') { stopWalk(); return; }
+  if (e.key === 'e' || e.key === 'E') { toggleRide(); return; }
   const key = e.key.toLowerCase();
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(key)) {
     walk.keys.add(key); e.preventDefault();
@@ -167,3 +214,4 @@ joy.addEventListener('pointercancel', resetJoy);
 $('btnWalk').onclick = startWalk;
 $('walkExit').onclick = stopWalk;
 $('walkEye').onclick = () => setChildEye(!walk.child);
+$('walkSwing').onclick = toggleRide;

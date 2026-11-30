@@ -51,6 +51,7 @@ Bila memakai addon baru, salin juga file addon itu beserta file yang diimpornya.
 | `growth.js` | simulasi pertumbuhan: usia pohon, ukuran, kamera yang mengikuti, animasi "Tumbuhkan" |
 | `ui.js` | tombol, panel pengaturan, panel & kartu info, keadaan di URL |
 | `tour.js` | tur sinematik |
+| `swing.js` | ayunan ban (lewat Pengaturan): tempat gantung otomatis, bandul, derit tali |
 | `walk.js` | jalan-jalan orang pertama: keyboard/seret, joystick di HP, tinggi mata anak-anak, bunyi langkah |
 | `post.js` | efek kamera: AO, depth of field, bloom, vignette, tone mapping |
 | `quality.js` | kualitas grafis & pemantau FPS |

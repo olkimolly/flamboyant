@@ -84,9 +84,12 @@ export const growthScale = a => .03 + .97 * Math.pow(Math.max(a, 0), .62);
 
 // Batang utama (untuk biji & kotiledon di growth.js): titik tembus tanah, kurva, dan waktu tumbuhnya.
 export const trunkInfo = { ground: new V3(), curve: null, born: 0, dur: .2 };
+// Titik-titik di dahan besar (untuk menggantung ayunan) & penanda pohon dibuat ulang.
+export const hangSpots = [], treeBuild = { n: 0 };
 
 export function buildTree(seed) {
   reseed(seed);
+  hangSpots.length = 0; treeBuild.n++;
   treeGroup.children.forEach(o => {
     if (o.isInstancedMesh) { o.dispose(); if (o.userData.ownGeo) o.geometry.dispose(); }
     else o.geometry.dispose();
@@ -133,6 +136,8 @@ export function buildTree(seed) {
       flare: o.flare, flareLen: o.flareLen, noise: q[2], flute: o.flute, phase: rand() * TAU,
       ao: o.ao, aoStart: o.aoStart, cap: true,
     }), start, born, dur));
+    if (depth >= 1 && depth <= 3) // calon tempat menggantung ayunan (tanpa angka acak: bentuk pohon tetap)
+      for (let t = .25; t <= .86; t += .15) hangSpots.push({ p: curve.getPointAt(t), tan: curve.getTangentAt(t), r: rad + (rEnd - rad) * t });
     if (depth === 0) {
       Object.assign(trunkInfo, { curve, born, dur });
       for (let t = 0; t <= 1; t += .005) { const P = curve.getPointAt(t); if (P.y >= 0) { trunkInfo.ground.set(P.x, 0, P.z); break; } }

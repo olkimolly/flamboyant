@@ -1,6 +1,6 @@
 // Antarmuka: tombol bar utama, panel pengaturan, panel info & kartu info, keadaan di URL.
 import * as THREE from 'three';
-import { $, S, camera, canvas, controls, isMobile, setOn, showToast, timeIn, timeOut, treeGroup } from './core.js';
+import { $, S, camera, canvas, controls, isMobile, pickables, setOn, showToast, timeIn, timeOut, treeGroup } from './core.js';
 import { WEATHER, setTime, timeLabel } from './sky.js';
 import { ground } from './ground.js';
 import { windU } from './wind.js';
@@ -145,6 +145,7 @@ export const PART_INFO = {
   groundDry: ['Serasah daun kering', 'Anak-anak daun yang gugur saat kemarau menutupi tanah di bawah pohon dan perlahan terurai menjadi bahan organik.', 'i-musim'],
   groundFlower: ['Bunga yang gugur', 'Bunga utuh juga sering jatuh. Kelopaknya yang tipis cepat layu dan menghitam di atas rumput.', 'i-bunga'],
   butterfly: ['Kupu-kupu', 'Bunga flamboyan menarik kupu-kupu, lebah, dan burung pengisap madu yang datang mencari nektar.', 'i-satwa'],
+  swing: ['Ayunan ban', 'Ban bekas yang digantung dengan tali di dahan yang kuat — mainan klasik di bawah pohon peneduh. Masuk ke mode Jalan, dekati ayunan, lalu naik!', 'i-kenangan'],
   bird: ['Burung kecil', 'Tajuk yang rimbun menjadi tempat hinggap dan berteduh burung-burung kecil.', 'i-satwa'],
 };
 export const ROLE_KEY = r => r === 'leafFill' || r === 'leafYoung' ? 'leaf' : r === 'podExtra' ? 'pod' : r;
@@ -187,7 +188,7 @@ export function pickAt(x, y) {
   _ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
   raycaster.setFromCamera(_ndc, camera);
   for (const o of [leaf3D, flowerLod, butterflies, birds]) o.boundingSphere = null; // objek bergerak: batasnya dihitung ulang
-  const objs = [...treeGroup.children, ...seedMeshes, leaf3D, flowerLod, butterflies, birds]
+  const objs = [...treeGroup.children, ...seedMeshes, ...pickables, leaf3D, flowerLod, butterflies, birds]
     .filter(o => o.visible && o.userData.role && (!o.isInstancedMesh || o.count > 0));
   // bagian pohon yang belum tumbuh (pohon muda) tidak tampil, jadi juga tidak bisa diklik
   const hit = raycaster.intersectObjects(objs, false).find(h => {
@@ -209,6 +210,7 @@ export function stateString(withCamera = true) {
   p.set('t', r2(+timeIn.value)); p.set('s', S.season); p.set('w', r2(windU.uWindStr.value));
   p.set('q', S.qualityMode); p.set('pohon', S.treeSeed);
   if (S.age < 1) p.set('usia', Math.round(S.age * 1000) / 1000);
+  if (S.swingOn) p.set('ayunan', 1);
   p.set('putar', controls.autoRotate ? 1 : 0); p.set('v', r2(controls.autoRotateSpeed)); p.set('cuaca', S.weatherName);
   if (withCamera) p.set('kam', [...camera.position.toArray(), ...controls.target.toArray()].map(r2).join(','));
   return p.toString();
@@ -228,7 +230,7 @@ export function readState() {
     t: num('t', 0, 24), w: num('w', 0, 1), v: num('v', .2, 5),
     s: ['bloom', 'leafy', 'dry'].includes(p.get('s')) ? p.get('s') : null,
     q: ['auto', 'low', 'med', 'high'].includes(p.get('q')) ? p.get('q') : null,
-    seed: num('pohon', 0, 1e9), usia: num('usia', 0, 1), putar: p.has('putar') ? p.get('putar') === '1' : null,
+    seed: num('pohon', 0, 1e9), usia: num('usia', 0, 1), ayunan: p.get('ayunan') === '1', putar: p.has('putar') ? p.get('putar') === '1' : null,
     cuaca: p.get('cuaca') in WEATHER ? p.get('cuaca') : null,
     kam: kam.length === 6 && kam.every(Number.isFinite) ? kam : null,
   };

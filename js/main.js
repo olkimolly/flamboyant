@@ -17,6 +17,7 @@ import './camera.js';
 import './growth.js';
 import './ui.js';
 import './tour.js';
+import './swing.js';
 import './walk.js';
 import './post.js';
 import './quality.js';
@@ -35,6 +36,7 @@ import { resetCamera, updateCameraTween } from './camera.js';
 import { setAge, updateGrowth } from './growth.js';
 import { petalsOn, readState, setRotate, setWind, updateAgeUI } from './ui.js';
 import { updateTour } from './tour.js';
+import { setSwingEnabled, updateSwing } from './swing.js';
 import { updateWalk } from './walk.js';
 import { applyQuality, trackFps } from './quality.js';
 import { renderFrame, takeScreenshot } from './screenshot.js';
@@ -54,6 +56,7 @@ if (init.q) { S.qualityMode = init.q; $('quality').value = init.q; if (init.q !=
 applyQuality(S.qualityLevel);
 setAge(init.usia ?? 1, false);
 updateAgeUI();
+if (init.ayunan) setSwingEnabled(true);
 resetCamera(false);
 if (init.kam) { camera.position.fromArray(init.kam); controls.target.fromArray(init.kam, 3); controls.update(); }
 if (init.putar !== null) setRotate(init.putar);
@@ -80,6 +83,7 @@ renderer.setAnimationLoop(() => {
   if (petalsOn) updatePetals(dt, t);
   updateCreatures(dt, t);
   updateAmbience(dt, t);
+  updateSwing(dt, t);
   updateSound(t);
   updateCameraTween(dt);
   if (!updateTour(dt) && !updateWalk(dt)) controls.update(dt);

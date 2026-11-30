@@ -53,7 +53,7 @@ export const S = {
   leaf3DLimit: 0, leaf3DDirty: true,                           // daun 3D di dekat kamera
   creaturesOn: true, postOn: true, shotPending: false, touring: false,
   qualityMode: 'auto', qualityLevel: isMobile ? 'low' : 'high',
-  age: 1, treeScale: 1, viewScale: 1, growing: false, walking: false,                      // pertumbuhan: 0 = kecambah … 1 = dewasa
+  age: 1, treeScale: 1, viewScale: 1, growing: false, walking: false, swingOn: false,                      // pertumbuhan: 0 = kecambah … 1 = dewasa
 };
 // usia pohon untuk shader: tiap cabang/daun/bunga punya "waktu tumbuh" sendiri dan muncul saat uAge melewatinya
 export const growU = { uAge: { value: 1 } };
@@ -61,6 +61,8 @@ export const treeGroup = new THREE.Group();
 scene.add(treeGroup);
 export const canopy = { r: 7, top: 7, bottom: 4 };
 export const creatureSpots = { perch: [], flowers: [] };
+// objek tambahan yang bisa diklik untuk kartu info (diisi modul lain, mis. ayunan)
+export const pickables = [];
 
 export const $ = id => document.getElementById(id);
 export const setOn = (btn, on) => { btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on); };
