@@ -39,7 +39,7 @@ import { petalsOn, readState, setRotate, setWind, updateAgeUI } from './ui.js';
 import { updateTour } from './tour.js';
 import { setSwingEnabled, updateSwing } from './swing.js';
 import { updateWalk } from './walk.js';
-import { applyQuality, trackFps } from './quality.js';
+import { applyQuality, frameDue, trackFps } from './quality.js';
 import { renderFrame, takeScreenshot } from './screenshot.js';
 
 // ---------- Mulai ----------
@@ -65,7 +65,8 @@ if (init.cuaca) { setWeather(init.cuaca); S.weatherAmt = S.weatherTarget; setTim
 
 export const clock = new THREE.Clock();
 export let lastLightUpdate = -1e9;
-renderer.setAnimationLoop(() => {
+renderer.setAnimationLoop(time => {
+  if (!frameDue(time) && !S.shotPending) return; // batas frame rate (Pengaturan)
   const rawDt = clock.getDelta(), dt = Math.min(rawDt, .05), t = clock.elapsedTime;
   trackFps(rawDt);
   timeU.value = t;

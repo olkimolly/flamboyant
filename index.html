@@ -395,6 +395,14 @@
       <option value="high" data-i18n="q.high">High</option>
     </select>
   </div>
+  <div class="row"><label for="fpsCap" data-i18n="fpsCap.lbl" data-i18n-attr="title:fpsCap.tip" title="Lower limits ease the load on the graphics card and save battery. Browsers never go above the monitor's refresh rate.">Frame rate limit</label>
+    <select id="fpsCap">
+      <option value="30">30 fps</option>
+      <option value="60">60 fps</option>
+      <option value="120">120 fps</option>
+      <option value="0" data-i18n="fpsCap.max">Unlimited</option>
+    </select>
+  </div>
   <div class="row dim"><span data-i18n="perf.lbl">Performance</span><output id="fps" aria-live="off">–</output></div>
   <div class="actions">
     <button id="btnNew" data-i18n="act.new">New tree</button>

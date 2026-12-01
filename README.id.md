@@ -23,7 +23,7 @@ https://olkimolly.github.io/flamboyant/#lang=id)
 - **Ayunan ban** (nyalakan di Pengaturan) yang bisa dinaiki di mode jalan.
 - Angin, kelopak berguguran, kupu-kupu, burung, kunang-kunang, lampu taman di malam hari, dan suara alam yang disintesis.
 - **Tur sinematik**, **panel info** berisi fakta alam, dan kartu penjelasan untuk tiap bagian pohon yang diklik.
-- **Ambil gambar** resolusi tinggi, **tautan** yang menyimpan tampilan persis, pengaturan kualitas grafis, dan
+- **Ambil gambar** resolusi tinggi, **tautan** yang menyimpan tampilan persis, pengaturan kualitas grafis dan batas frame rate, dan
   tampilan yang nyaman di HP.
 - **Dua bahasa:** English (bawaan) dan Bahasa Indonesia.
 
@@ -79,7 +79,7 @@ vendor/three/     three.js r160 (MIT): build + addon yang dipakai saja
 | `swing.js` | ayunan ban (lewat Pengaturan): tempat gantung otomatis, bandul, derit tali |
 | `walk.js` | jalan-jalan orang pertama: keyboard/seret, joystick di HP, tinggi mata anak-anak, bunyi langkah, naik ayunan |
 | `post.js` | efek kamera: AO, depth of field, bloom, vignette, tone mapping |
-| `quality.js` | kualitas grafis & pemantau FPS |
+| `quality.js` | kualitas grafis, batas frame rate & pemantau FPS |
 | `screenshot.js` | ambil gambar PNG resolusi tinggi |
 | `main.js` | titik masuk: memuat modul berurutan, membaca URL, menjalankan putaran animasi |
 

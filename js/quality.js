@@ -49,10 +49,35 @@ export function trackFps(dt) {
   $('fps').textContent = Math.round(fpsMon.fps) + ' fps';
   if (fpsMon.cooldown > 0) { fpsMon.cooldown--; return; }
   if (S.qualityMode !== 'auto') return;
-  fpsMon.low = fpsMon.fps < 35 ? fpsMon.low + 1 : 0;
+  // dengan batas frame rate (mis. 30 fps) ambangnya ikut turun, supaya batas itu tidak dikira GPU yang kewalahan
+  fpsMon.low = fpsMon.fps < (frameCap.fps ? Math.min(35, frameCap.fps * .85) : 35) ? fpsMon.low + 1 : 0;
   const i = LEVELS.indexOf(S.qualityLevel);
   if (fpsMon.low >= 2 && i > 0) { fpsMon.low = 0; applyQuality(LEVELS[i - 1]); }
 }
+// ---------- Batas frame rate ----------
+// requestAnimationFrame sendiri sudah dibatasi refresh rate monitor; di bawahnya, frame dilewati sampai jadwal
+// berikutnya tiba. Jadwal maju tepat 1/fps (bukan "sejak frame terakhir"), jadi rata-ratanya tetap pas walau
+// refresh rate monitor bukan kelipatan batasnya (mis. 60 fps di monitor 144 Hz).
+// Pilihan ini milik perangkat pengunjung: disimpan di browser, bukan di tautan yang dibagikan.
+export const frameCap = { fps: 0, next: 0 };
+export function frameDue(now) {
+  if (!frameCap.fps) return true;
+  const iv = 1000 / frameCap.fps;
+  if (now < frameCap.next - Math.min(2, iv * .1)) return false; // sedikit toleransi untuk jadwal rAF yang meleset
+  frameCap.next = now - frameCap.next > iv ? now + iv : frameCap.next + iv; // tertinggal jauh (tab dijeda) → mulai ulang
+  return true;
+}
+export function setFrameCap(fps) {
+  frameCap.fps = [30, 60, 120].includes(fps) ? fps : 0;
+  frameCap.next = 0;
+  $('fpsCap').value = String(frameCap.fps);
+  fpsMon.frames = 0; fpsMon.time = 0; fpsMon.cooldown = 2;
+  try { localStorage.setItem('flamboyant-fps', frameCap.fps); } catch { /* penyimpanan browser tidak tersedia */ }
+}
+{ let saved = null; try { saved = localStorage.getItem('flamboyant-fps'); } catch { /* abaikan */ }
+  setFrameCap(+saved || 0); }
+$('fpsCap').onchange = e => setFrameCap(+e.target.value);
+
 export function updateQualityLabel() {
   const opt = $('quality').querySelector('option[value="auto"]');
   opt.textContent = t('q.autoOf', { q: t(QUALITY[S.qualityLevel].label) });

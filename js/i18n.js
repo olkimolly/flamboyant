@@ -114,7 +114,9 @@ const id = {
   'rotate.speed': 'Kecepatan putar', 'wind.lbl': 'Angin',
   'petals.lbl': 'Guguran kelopak/daun', 'life.lbl': 'Kupu-kupu, burung & kunang-kunang', 'swing.lbl': 'Ayunan ban',
   'vol.lbl': 'Volume suara', 'q.lbl': 'Kualitas grafis', 'q.auto': 'Otomatis', 'q.low': 'Rendah', 'q.med': 'Sedang', 'q.high': 'Tinggi',
-  'perf.lbl': 'Performa', 'act.new': 'Pohon baru', 'act.reset': 'Reset kamera', 'act.link': 'Salin tautan',
+  'fpsCap.lbl': 'Batas frame rate', 'fpsCap.max': 'Tanpa batas',
+  'fpsCap.tip': 'Batas yang lebih rendah meringankan kerja kartu grafis dan menghemat baterai. Browser tidak pernah melebihi refresh rate monitor.',
+  'perf.lbl': 'Performa','act.new': 'Pohon baru', 'act.reset': 'Reset kamera', 'act.link': 'Salin tautan',
   // tahap pertumbuhan
   'stage.seed': 'Biji', 'stage.seed.d': 'Biji keras di atas tanah. Setelah menyerap air, biji membengkak dan kulitnya merekah.',
   'stage.sprout': 'Kecambah', 'stage.sprout.d': 'Biji baru berkecambah: batang kecil dengan daun pertama.',

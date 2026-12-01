@@ -22,7 +22,7 @@ three.js. It started from a childhood memory of playing under a flamboyant tree.
 - **Tire swing** (enable it in Settings) that you can ride in Walk mode.
 - Wind, falling petals, butterflies, birds, fireflies, a garden lamp at night, and synthesized nature sounds.
 - **Cinematic tour**, an **info panel** with nature facts, and tap-to-learn cards for each part of the tree.
-- High-resolution **screenshots**, **shareable links** that keep the exact view, graphics quality settings, and a
+- High-resolution **screenshots**, **shareable links** that keep the exact view, graphics quality and frame-rate limit settings, and a
   phone-friendly layout.
 - **Two languages:** English (default) and Bahasa Indonesia.
 
@@ -78,7 +78,7 @@ vendor/three/     three.js r160 (MIT): the build plus only the add-ons in use
 | `swing.js` | tire swing (via Settings): automatic hanging spot, pendulum, rope creak |
 | `walk.js` | first-person walking: keyboard/drag, phone joystick, child's eye height, footsteps, riding the swing |
 | `post.js` | camera effects: AO, depth of field, bloom, vignette, tone mapping |
-| `quality.js` | graphics quality & FPS monitor |
+| `quality.js` | graphics quality, frame-rate limit & FPS monitor |
 | `screenshot.js` | high-resolution PNG screenshots |
 | `main.js` | entry point: loads the modules in order, reads the URL, runs the animation loop |
 
